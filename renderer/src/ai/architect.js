@@ -65,11 +65,12 @@ function detectArchetype(deviceText, fullText) {
   const f = (fullText || d).toLowerCase();
 
   const matchIn = (s) => {
+    if (/\b(drone|quadcopter|uav|aircraft|flying|copter|multirotor|fpv|spaceship|ufo|saucer|jet|hovercraft|quad)\b/.test(s)) return 'drone';
     if (/\b(plant|planter|pot|herb|garden|hydroponic|flower|succulent|fern)\b/.test(s)) return 'planter';
     if (/\b(lantern|lamp|candle|torch|camping light|night light|mood light|sunrise alarm)\b/.test(s)) return 'lantern';
     if (/\b(feeder|dispenser|kibble|pet|cat|dog|soap|snack|coffee dose|treat)\b/.test(s)) return 'dispenser';
     if (/\b(pill|medicine|tablet|vitamin|dose|organizer)\b/.test(s)) return 'pillbox';
-    if (/\b(rover|robot|car|bot|vacuum|drone|rc car|patrol)\b/.test(s)) return 'rover';
+    if (/\b(rover|robot|car|bot|vacuum|rc car|patrol)\b/.test(s)) return 'rover';
     if (/\b(watch|wrist|band|wearable|clip|pendant|fitness|panic button)\b/.test(s)) return 'wearable';
     if (/\b(speaker|hub|clock|weather station|assistant|intercom|radio|noise meter|baby monitor)\b/.test(s)) return 'hub';
     if (/\b(doorbell|thermostat|smoke detector|gas alarm|mailbox|wall unit|wall box)\b/.test(s)) return 'wall';
@@ -527,6 +528,106 @@ export function buildLocalPrototype({ device, idea, functions }) {
         'Check the tray spins freely by hand before snapping the lid tight.',
         { type: 'shell_top', w: 2.55, d: 2.55, h: 0.24, r: 1.2, cutout: { w: 1.0, h: 0.72 } },
         [0, 0.72, 0], [0, 1.95, 0], true
+      )
+    );
+  } else if (archetype === 'drone') {
+    const isSpaceship = /\b(spaceship|ufo|saucer|sci-fi|scifi|futuristic|sleek|starship|jet|alien)\b/.test(combined);
+    const wantsSpeed = /\b(fast|faster|speed|high powered|high-powered|racing|rocket|quick|rapid|eye)\b/.test(combined);
+    const wantsBudget = /\b(less cost|less costly|cheap|budget|affordable|low cost)\b/.test(combined);
+    const motorPts = [[-1.34, -1.06], [1.34, -1.06], [-1.34, 1.06], [1.34, 1.06]];
+
+    archetypeLabel = isSpaceship ? 'Spaceship Drone' : (wantsSpeed ? 'High-Speed FPV Drone' : 'Quadcopter Drone');
+    palette = isSpaceship
+      ? { shell: '#E6E9EE', accent: '#38BDF8' }
+      : { shell: '#323942', accent: '#D9542B' };
+    screenPrimary = wantsSpeed ? '120+ KM/H' : 'READY FLY';
+    screenSub = isSpaceship ? 'Ducted saucer aero' : '4S high-thrust craft';
+
+    parts.push(
+      clonePart('landing_skids', {
+        id: 'skids', layer: 0, pos: [0, -0.58, 0], explode: [0, -1.65, 0],
+        why: `Cushions fast landings and keeps the battery belly of ${cleanDevice} off gravel or wet grass.`
+      }),
+      clonePart('drone_battery', {
+        id: 'battery', layer: 1, pos: [0, -0.24, 0], explode: [0, -0.95, 0.35],
+        priceINR: wantsBudget ? 1250 : 1850,
+        priceUSD: wantsBudget ? 16.0 : 24.0,
+        why: wantsSpeed
+          ? `Delivers huge instant electrical punch so ${cleanDevice} accelerates much faster than normal camera drones.`
+          : `Powers all 4 high-speed motors and the autopilot stack inside ${cleanDevice}.`
+      }),
+      makeShellPart(
+        'drone_frame',
+        isSpaceship ? 'Ducted Saucer Carbon Frame' : 'Carbon-Fiber X-Frame Chassis',
+        isSpaceship ? 'Saucer Frame' : 'Carbon Frame',
+        isSpaceship ? '5" Carbon Deck + Ducted Aero Rings' : '5" 4mm Carbon-Fiber X-Frame',
+        1, '#262B31',
+        isSpaceship
+          ? 'The tough lightweight skeleton with circular duct guards wrapping each spinning rotor — giving that unmistakable flying-saucer silhouette.'
+          : 'The stiff, ultra-light carbon X-shaped skeleton that holds all 4 motors far apart for razor-sharp turns.',
+        `Keeps ${cleanDevice} super strong yet feather-light — every gram saved boosts top speed and flight time.`,
+        isSpaceship
+          ? ['Ducted outer shrouds protect props and create a futuristic sci-fi spaceship profile.', 'Rigid carbon center plate resists crashes.', 'Built-in glow strip slots for high-speed tracking in the sky.']
+          : ['Real woven carbon fiber is stronger than steel by weight.', 'Symmetric X-shape balances turns evenly in every direction.'],
+        'Bolt the bottom deck first, mount the 4 motors on the arm tips, then strap the flight battery tightly underneath.',
+        'Always check frame screws after hard landings — carbon edges are stiff and should be sanded lightly if you cut custom plates.',
+        { type: 'drone_frame', spaceship: isSpaceship, motorPts },
+        [0, 0, 0], [0, -0.2, 0], true
+      ),
+      clonePart('flight_controller', {
+        id: 'flight_stack', layer: 2, pos: [0, 0.14, 0], explode: [0, 0.35, 0],
+        priceINR: wantsBudget ? 2200 : 3400,
+        priceUSD: wantsBudget ? 32.0 : 49.0,
+        why: `Keeps ${cleanDevice} balanced hundreds of times per second so extreme speed stays smooth and controllable.`
+      }),
+      clonePart('rc_receiver', {
+        id: 'receiver', layer: 2, pos: [0, 0.24, -0.68], rot: [0.35, 0, 0], explode: [0, 0.55, -1.45],
+        why: 'Gives zero-delay steering from your handheld radio controller even hundreds of meters away.'
+      }),
+      clonePart('drone_motors', {
+        id: 'motors', layer: 3, pos: [0, 0.08, 0], explode: [0, 0.72, 0],
+        geom: { type: 'drone_motors', motorPts, accent: palette.accent },
+        priceINR: wantsBudget ? 1850 : 2800,
+        priceUSD: wantsBudget ? 26.0 : 38.0,
+        why: wantsSpeed
+          ? `High-KV brushless motors spin furiously to rocket ${cleanDevice} at blistering acceleration.`
+          : `Four brushless outrunners supply smooth, quiet, dependable lift for ${cleanDevice}.`
+      }),
+      clonePart('drone_props', {
+        id: 'props', layer: 3, pos: [0, 0.34, 0], explode: [0, 1.25, 0],
+        geom: { type: 'drone_props', motorPts, spaceship: isSpaceship },
+        why: isSpaceship
+          ? 'Compact 4-blade shrouded rotors sit cleanly inside the saucer ducts for dramatic sci-fi look and crisp thrust.'
+          : 'Color-coded 3-blade racing props turn raw motor power into instant high-speed lift.'
+      }),
+      clonePart('led_ring', {
+        id: 'leds', layer: 4, pos: [0, 0.28, 0], explode: [0, 1.55, 0],
+        geom: { type: 'led_ring', r: isSpaceship ? 0.92 : 0.72, ledColor: isSpaceship ? '#38BDF8' : '#FFD166' },
+        why: 'Bright rear/belly glow lights let your eyes spot orientation instantly when flying fast.'
+      }),
+      clonePart('camera', {
+        id: 'fpv_cam', layer: 4, pos: [0, 0.26, 0.98], rot: [Math.PI / 2 - 0.32, 0, 0], explode: [0, 0.6, 1.75],
+        name: 'Tilted FPV Speed Camera',
+        shortName: 'FPV Camera',
+        why: `Tilted upward so when ${cleanDevice} leans forward at high speed, the live camera view looks straight ahead!`
+      }),
+      makeShellPart(
+        'drone_canopy',
+        isSpaceship ? 'Aero Spaceship Canopy Shell' : 'Streamlined Racing Canopy',
+        isSpaceship ? 'Spaceship Shell' : 'Aero Canopy',
+        isSpaceship ? '3D-Printed Lightweight PETG / Polycarbonate Shell' : 'Lightweight Molded Racing Pod',
+        5, palette.shell,
+        isSpaceship
+          ? 'A smooth, tear-drop metallic shell with a dark cockpit visor, dorsal speed fin, and glowing rear thruster vents — turning a regular quadcopter into a true mini spaceship!'
+          : 'A sleek curved cover that shields delicate electronics from crashes and slices cleanly through the air.',
+        `Cuts air drag so ${cleanDevice} moves dramatically faster and gives it its exact signature look.`,
+        isSpaceship
+          ? ['Print thin (1.2mm walls) in lightweight PETG or LW-PLA to keep flight weight low.', 'Tinted polycarbonate visor window shields the nose camera.', 'Dorsal fin helps directional stability at top speed.']
+          : ['Low-drag teardrop profile adds speed and protects boards in tumbles.', 'Vented sides prevent electronics overheating.'],
+        'Snap gently over the top 4 standoffs after verifying every wire is tucked clear of the spinning blades.',
+        'Every extra 50g of shell plastic slows acceleration — keep canopy walls thin and hollow!',
+        { type: 'drone_canopy', spaceship: isSpaceship, color: palette.shell },
+        [0, 0.42, 0], [0, 1.92, 0], true
       )
     );
   } else if (archetype === 'rover') {
