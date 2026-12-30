@@ -1039,65 +1039,74 @@ export function buildPartMesh(part, prototype) {
 
     case 'drone_frame': {
       const isSpaceship = Boolean(spec.spaceship);
-      const armMat = stdMat('#262B31', { roughness: 0.42, metalness: 0.45 });
-      const edgeMat = stdMat(isSpaceship ? '#38BDF8' : accentHex, {
+      const isStealth = Boolean(spec.stealth);
+      const openSpeed = Boolean(spec.lowDrag);
+      const frameHex = isStealth ? '#1F242B' : '#262B31';
+      const armMat = stdMat(frameHex, { roughness: isStealth ? 0.62 : 0.42, metalness: isStealth ? 0.35 : 0.45 });
+      const edgeHex = spec.accent || (isSpaceship ? '#38BDF8' : accentHex);
+      const edgeMat = stdMat(edgeHex, {
         roughness: 0.28,
-        emissive: isSpaceship ? '#38BDF8' : '#000000',
-        emissiveIntensity: isSpaceship ? 0.35 : 0
+        emissive: (isSpaceship || isStealth) ? edgeHex : '#000000',
+        emissiveIntensity: isStealth ? 0.45 : (isSpaceship ? 0.35 : 0)
       });
 
       // Central carbon deck
       const deck = new THREE.Mesh(
-        extrudeRounded(isSpaceship ? 1.75 : 1.35, isSpaceship ? 2.15 : 1.75, isSpaceship ? 0.72 : 0.28, 0.11, 0.02),
+        extrudeRounded(isSpaceship ? 1.65 : 1.32, isSpaceship ? 2.25 : 1.78, isSpaceship ? 0.68 : 0.28, 0.1, 0.02),
         armMat
       );
       deck.rotation.x = Math.PI / 2;
       group.add(deck);
 
       // 4 diagonal swept arms + circular motor mount pads
-      const motorPts = spec.motorPts || [[-1.32, -1.08], [1.32, -1.08], [-1.32, 1.08], [1.32, 1.08]];
+      const motorPts = spec.motorPts || [[-1.34, -1.06], [1.34, -1.06], [-1.34, 1.06], [1.34, 1.06]];
       motorPts.forEach(([mx, mz]) => {
         const len = Math.hypot(mx, mz);
         const ang = Math.atan2(mx, mz);
-        const arm = new THREE.Mesh(new THREE.BoxGeometry(isSpaceship ? 0.24 : 0.18, 0.09, len), armMat);
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(openSpeed ? 0.17 : 0.22, 0.085, len), armMat);
         arm.position.set(mx * 0.5, 0, mz * 0.5);
         arm.rotation.y = ang;
         group.add(arm);
 
-        const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.26, 0.11, 24), armMat);
+        const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.25, 0.11, 24), armMat);
         pad.position.set(mx, 0.01, mz);
         group.add(pad);
 
-        if (isSpaceship) {
-          // Aerodynamic ducted shroud ring around each rotor pod
+        if (isSpaceship && !openSpeed) {
+          // Full aerodynamic ducted shroud ring around each rotor pod
           const shroud = new THREE.Mesh(
-            new THREE.TorusGeometry(0.74, 0.065, 14, 36),
-            stdMat('#343B44', { roughness: 0.35, metalness: 0.48 })
+            new THREE.TorusGeometry(0.72, 0.055, 14, 36),
+            stdMat(isStealth ? '#252B33' : '#343B44', { roughness: 0.35, metalness: 0.48 })
           );
           shroud.rotation.x = Math.PI / 2;
           shroud.position.set(mx, 0.14, mz);
           group.add(shroud);
+        }
 
-          // Glowing inner thruster halo ring
-          const glow = new THREE.Mesh(
-            new THREE.TorusGeometry(0.68, 0.022, 10, 32),
-            edgeMat
-          );
+        if (isSpaceship) {
+          // Sleek partial outer arc guard (low-drag speed mode) or inner thruster glow halo
+          const glow = openSpeed
+            ? new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.025, 10, 28, Math.PI * 0.9), edgeMat)
+            : new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.022, 10, 32), edgeMat);
           glow.rotation.x = Math.PI / 2;
+          if (openSpeed) {
+            glow.rotation.z = Math.atan2(mz, mx) - Math.PI * 0.45;
+          }
           glow.position.set(mx, 0.1, mz);
           group.add(glow);
         }
       });
 
       if (isSpaceship) {
-        // Sleek swept saucer side wing fairings joining front/rear
+        // Swept forward-canted side blade fairings for spaceship silhouette
         [-1, 1].forEach((side) => {
           const wing = new THREE.Mesh(
-            extrudeRounded(0.32, 1.35, 0.14, 0.08, 0.02),
-            stdMat('#3A434E', { roughness: 0.32, metalness: 0.55 })
+            extrudeRounded(openSpeed ? 0.22 : 0.32, 1.48, 0.11, 0.07, 0.02),
+            stdMat(isStealth ? '#282F38' : '#3A434E', { roughness: 0.34, metalness: 0.55 })
           );
           wing.rotation.x = Math.PI / 2;
-          wing.position.set(side * 1.15, 0.02, 0);
+          wing.rotation.z = side * -0.14;
+          wing.position.set(side * 1.06, 0.02, -0.05);
           group.add(wing);
         });
       }
@@ -1105,7 +1114,7 @@ export function buildPartMesh(part, prototype) {
     }
 
     case 'drone_motors': {
-      const motorPts = spec.motorPts || [[-1.32, -1.08], [1.32, -1.08], [-1.32, 1.08], [1.32, 1.08]];
+      const motorPts = spec.motorPts || [[-1.34, -1.06], [1.34, -1.06], [-1.34, 1.06], [1.34, 1.06]];
       const bellMat = stdMat('#374151', { roughness: 0.25, metalness: 0.85 });
       const statorMat = stdMat('#C87941', { roughness: 0.32, metalness: 0.78 });
       const shaftMat = stdMat('#D7DDE2', { roughness: 0.18, metalness: 0.92 });
@@ -1131,17 +1140,18 @@ export function buildPartMesh(part, prototype) {
     }
 
     case 'drone_props': {
-      const motorPts = spec.motorPts || [[-1.32, -1.08], [1.32, -1.08], [-1.32, 1.08], [1.32, 1.08]];
+      const motorPts = spec.motorPts || [[-1.34, -1.06], [1.34, -1.06], [-1.34, 1.06], [1.34, 1.06]];
       const isSpaceship = Boolean(spec.spaceship);
-      const frontMat = stdMat(isSpaceship ? '#38BDF8' : accentHex, { roughness: 0.28, metalness: 0.2, transparent: true, opacity: 0.92 });
+      const bladeHex = spec.accent || (isSpaceship ? '#38BDF8' : accentHex);
+      const frontMat = stdMat(bladeHex, { roughness: 0.28, metalness: 0.22, transparent: true, opacity: 0.92 });
       const rearMat = stdMat('#252A30', { roughness: 0.32, metalness: 0.25, transparent: true, opacity: 0.9 });
       const nutMat = stdMat('#D7DDE2', { roughness: 0.22, metalness: 0.9 });
 
       motorPts.forEach(([mx, mz], idx) => {
         const prop = new THREE.Group();
         const mat = mz > 0 ? frontMat : rearMat;
-        const bladeCount = isSpaceship ? 4 : 3;
-        const bladeLen = isSpaceship ? 0.56 : 0.64;
+        const bladeCount = spec.blades || (isSpaceship ? 3 : 3);
+        const bladeLen = isSpaceship ? 0.62 : 0.64;
 
         for (let b = 0; b < bladeCount; b++) {
           const ang = (b / bladeCount) * Math.PI * 2 + (idx * 0.45);
@@ -1164,47 +1174,56 @@ export function buildPartMesh(part, prototype) {
 
     case 'drone_canopy': {
       const isSpaceship = Boolean(spec.spaceship);
-      const shellColor = spec.color || (isSpaceship ? '#E6E9EE' : '#323942');
-      const stripeHex = isSpaceship ? '#38BDF8' : accentHex;
+      const isStealth = Boolean(spec.stealth);
+      const shellColor = spec.color || (isStealth ? '#2A3038' : (isSpaceship ? '#E2E6EC' : '#323942'));
+      const stripeHex = spec.accent || (isSpaceship ? '#38BDF8' : accentHex);
 
-      // Sculpted aerodynamic saucer/teardrop fuselage
+      // Sculpted aerodynamic teardrop fuselage (extra sleek when speed/stealth tuned)
       const body = new THREE.Mesh(
-        new THREE.SphereGeometry(isSpaceship ? 1.08 : 0.82, 36, 20),
-        stdMat(shellColor, { roughness: 0.24, metalness: isSpaceship ? 0.58 : 0.2 })
+        new THREE.SphereGeometry(isSpaceship ? 1.06 : 0.84, 36, 20),
+        stdMat(shellColor, { roughness: isStealth ? 0.42 : 0.24, metalness: isSpaceship ? 0.62 : 0.25 })
       );
-      body.scale.set(isSpaceship ? 1.02 : 0.86, isSpaceship ? 0.36 : 0.44, isSpaceship ? 1.38 : 1.3);
+      body.scale.set(isSpaceship ? 0.96 : 0.84, isSpaceship ? 0.31 : 0.4, isSpaceship ? 1.46 : 1.32);
       group.add(body);
 
       // Sleek dark tinted cockpit visor band facing forward (+Z)
       const visor = new THREE.Mesh(
-        new THREE.SphereGeometry(isSpaceship ? 0.78 : 0.58, 28, 16),
+        new THREE.SphereGeometry(isSpaceship ? 0.72 : 0.56, 28, 16),
         new THREE.MeshPhysicalMaterial({
-          color: '#0E1722',
-          roughness: 0.08,
-          metalness: 0.35,
+          color: '#0B121B',
+          roughness: 0.06,
+          metalness: 0.4,
           clearcoat: 1
         })
       );
-      visor.scale.set(isSpaceship ? 0.96 : 0.82, 0.34, 0.82);
-      visor.position.set(0, 0.11, isSpaceship ? 0.38 : 0.28);
+      visor.scale.set(isSpaceship ? 0.92 : 0.82, 0.28, 0.84);
+      visor.position.set(0, 0.1, isSpaceship ? 0.42 : 0.28);
       group.add(visor);
 
-      // Dorsal speed fin / tail spoiler
-      const fin = new THREE.Mesh(
-        new THREE.BoxGeometry(0.08, 0.32, 0.68),
-        stdMat(stripeHex, { roughness: 0.3 })
+      // Low-drag dorsal speed ridge & twin swept tail stabilizers
+      const finMat = stdMat(stripeHex, { roughness: 0.3 });
+      [-0.36, 0.36].forEach((sx, i) => {
+        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.24, 0.58), finMat);
+        fin.position.set(sx, 0.16, -0.78);
+        fin.rotation.set(-0.38, 0, i === 0 ? 0.34 : -0.34);
+        group.add(fin);
+      });
+
+      // Center accent racing spine strip
+      const spine = new THREE.Mesh(
+        new THREE.BoxGeometry(0.11, 0.035, 1.35),
+        stdMat(stripeHex, { roughness: 0.28, emissive: isSpaceship ? stripeHex : '#000000', emissiveIntensity: 0.25 })
       );
-      fin.position.set(0, 0.22, -0.58);
-      fin.rotation.x = -0.35;
-      group.add(fin);
+      spine.position.set(0, isSpaceship ? 0.31 : 0.33, -0.15);
+      group.add(spine);
 
       // Rear twin thruster glow vents for spaceship look
       if (isSpaceship) {
-        const ventMat = stdMat('#38BDF8', { emissive: '#38BDF8', emissiveIntensity: 1.4, roughness: 0.2 });
-        [-0.36, 0.36].forEach((x) => {
-          const vent = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.14, 18), ventMat);
+        const ventMat = stdMat(stripeHex, { emissive: stripeHex, emissiveIntensity: 1.4, roughness: 0.2 });
+        [-0.34, 0.34].forEach((x) => {
+          const vent = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 0.14, 18), ventMat);
           vent.rotation.x = Math.PI / 2;
-          vent.position.set(x, -0.02, -1.24);
+          vent.position.set(x, -0.02, -1.32);
           group.add(vent);
         });
       }
@@ -1251,7 +1270,7 @@ export function buildPartMesh(part, prototype) {
       pack.rotation.x = Math.PI / 2;
       group.add(pack);
       // Battery strap band
-      const strap = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.44, 0.24), stdMat(accentHex, { roughness: 0.85 }));
+      const strap = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.44, 0.24), stdMat(spec.accent || accentHex, { roughness: 0.85 }));
       group.add(strap);
       // Yellow XT60 plug
       const plug = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.22), stdMat('#E8B923', { roughness: 0.4 }));
@@ -1262,17 +1281,122 @@ export function buildPartMesh(part, prototype) {
 
     case 'landing_skids': {
       const skidMat = stdMat('#23272C', { roughness: 0.55, metalness: 0.35 });
-      [-0.68, 0.68].forEach((sx) => {
-        const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.68, 14), skidMat);
+      [-0.66, 0.66].forEach((sx) => {
+        const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.62, 14), skidMat);
         rail.rotation.x = Math.PI / 2;
-        rail.position.set(sx, -0.22, 0);
+        rail.position.set(sx, -0.2, 0);
         group.add(rail);
-        [-0.5, 0.5].forEach((sz) => {
-          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.48, 12), skidMat);
+        [-0.48, 0.48].forEach((sz) => {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.038, 0.44, 12), skidMat);
           leg.position.set(sx * 0.84, 0, sz);
           leg.rotation.z = sx < 0 ? 0.38 : -0.38;
           group.add(leg);
         });
+      });
+      break;
+    }
+
+    case 'driver_module': {
+      const pcb = new THREE.Mesh(
+        new THREE.BoxGeometry(0.92, 0.07, 0.72),
+        stdMat('#FFFFFF', { map: createPcbTexture('#8C2D2D', 'PWR DRV'), roughness: 0.42, metalness: 0.18 })
+      );
+      group.add(pcb);
+      // Aluminum cooling heatsink fins
+      const sinkMat = stdMat('#C6CDD4', { roughness: 0.25, metalness: 0.88 });
+      for (let i = -2; i <= 2; i++) {
+        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.28, 0.34), sinkMat);
+        fin.position.set(i * 0.09, 0.16, -0.05);
+        group.add(fin);
+      }
+      // Screw terminal block
+      const term = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.18, 0.22), stdMat('#267358', { roughness: 0.5 }));
+      term.position.set(0, 0.12, 0.26);
+      group.add(term);
+      // Filter capacitor
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.24, 16), stdMat('#1F2428', { roughness: 0.35 }));
+      cap.position.set(0.32, 0.14, -0.14);
+      group.add(cap);
+      break;
+    }
+
+    case 'custom_assembly': {
+      // Universal Parametric CAD Renderer — lets Live AI compose ANY custom 3D hardware part
+      // from safe, validated primitives and realistic PBR materials.
+      const prims = Array.isArray(spec.primitives) ? spec.primitives.slice(0, 24) : [];
+      if (!prims.length) {
+        const fb = new THREE.Mesh(extrudeRounded(1.0, 0.7, 0.12, 0.28, 0.03), stdMat(spec.color || '#6E7880'));
+        fb.rotation.x = Math.PI / 2;
+        group.add(fb);
+        break;
+      }
+      prims.forEach((p) => {
+        const size = Array.isArray(p.size) ? p.size : [0.5, 0.3, 0.5];
+        const sx = Math.max(0.02, Math.min(4.5, Number(size[0]) || 0.5));
+        const sy = Math.max(0.02, Math.min(4.5, Number(size[1]) || 0.3));
+        const sz = Math.max(0.02, Math.min(4.5, Number(size[2]) || 0.5));
+
+        let geo;
+        switch (p.shape) {
+          case 'sphere':
+            geo = new THREE.SphereGeometry(0.5, 28, 18);
+            geo.scale(sx, sy, sz);
+            break;
+          case 'cylinder':
+            geo = new THREE.CylinderGeometry(sx * 0.5, (Number(p.radiusBottom) || sx) * 0.5, sy, 28);
+            break;
+          case 'cone':
+            geo = new THREE.ConeGeometry(sx * 0.5, sy, 24);
+            break;
+          case 'torus':
+            geo = new THREE.TorusGeometry(sx * 0.5, Math.max(0.02, Math.min(0.4, sy * 0.25)), 14, 36);
+            break;
+          case 'capsule':
+            geo = new THREE.CapsuleGeometry(sx * 0.5, Math.max(0.05, sy - sx), 8, 16);
+            break;
+          case 'roundbox':
+            geo = extrudeRounded(sx, sz, Math.min(sx, sz) * 0.18, sy, Math.min(0.05, sy * 0.15));
+            geo.rotateX(Math.PI / 2);
+            break;
+          default:
+            geo = new THREE.BoxGeometry(sx, sy, sz);
+            break;
+        }
+
+        const color = typeof p.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(p.color) ? p.color : (spec.color || '#D8D4CC');
+        let mat;
+        switch (p.material) {
+          case 'metal':
+            mat = stdMat(color, { roughness: 0.24, metalness: 0.86 });
+            break;
+          case 'carbon':
+            mat = stdMat(color, { roughness: 0.42, metalness: 0.38 });
+            break;
+          case 'glass':
+            mat = new THREE.MeshPhysicalMaterial({ color, transparent: true, opacity: 0.32, roughness: 0.06, clearcoat: 1 });
+            break;
+          case 'frosted':
+            mat = new THREE.MeshPhysicalMaterial({ color, transparent: true, opacity: 0.65, roughness: 0.32, clearcoat: 0.4 });
+            break;
+          case 'rubber':
+            mat = stdMat(color, { roughness: 0.9, metalness: 0.02 });
+            break;
+          case 'emissive':
+            mat = stdMat(color, { roughness: 0.2, emissive: color, emissiveIntensity: 1.15 });
+            break;
+          default:
+            mat = stdMat(color, { roughness: 0.48, metalness: 0.06 });
+            break;
+        }
+
+        const mesh = new THREE.Mesh(geo, mat);
+        if (Array.isArray(p.pos)) {
+          mesh.position.set(Number(p.pos[0]) || 0, Number(p.pos[1]) || 0, Number(p.pos[2]) || 0);
+        }
+        if (Array.isArray(p.rot)) {
+          mesh.rotation.set(Number(p.rot[0]) || 0, Number(p.rot[1]) || 0, Number(p.rot[2]) || 0);
+        }
+        group.add(mesh);
       });
       break;
     }

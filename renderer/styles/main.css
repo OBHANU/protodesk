@@ -1748,3 +1748,160 @@ input[type="range"]::-moz-range-thumb {
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(124, 130, 136, 0.56);
 }
+
+/* ============================================================
+ * AI ENGINEERING STEPPER & REVIEW TAB
+ * ============================================================ */
+.gen-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 14px;
+  max-width: 360px;
+}
+
+.gst {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+  color: var(--ink-muted);
+  border: 1px solid var(--line-hair);
+  transition: background var(--transition), color var(--transition), border-color var(--transition);
+}
+
+.gst.is-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.gst.is-done {
+  background: var(--ok-soft);
+  color: var(--ok);
+  border-color: rgba(38, 115, 88, 0.25);
+}
+
+.review-grid {
+  display: grid;
+  grid-template-columns: 205px 1.4fr 1.15fr 1fr;
+  gap: 10px;
+  height: 100%;
+  min-width: 820px;
+}
+
+.rev-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--line-hair);
+  border-radius: var(--radius-md);
+  padding: 11px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+}
+
+.rev-card h3 {
+  margin: 0;
+  font-size: 10.2px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-muted);
+}
+
+.rev-score-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.rev-score-old {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ink-muted);
+  text-decoration: line-through;
+}
+
+.rev-score-arrow {
+  color: var(--ink-muted);
+  font-size: 12px;
+}
+
+.rev-score-big {
+  font-family: var(--font-mono);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--ok);
+  line-height: 1;
+}
+
+.rev-score-max {
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.rev-stats {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 3px;
+  font-size: 11.2px;
+  color: var(--ink-secondary);
+}
+
+.rev-stats strong {
+  color: var(--ink-primary);
+  font-weight: 600;
+}
+
+.rev-check {
+  border-left: 3px solid var(--ok);
+  padding: 4px 0 4px 8px;
+  font-size: 11.2px;
+  line-height: 1.35;
+}
+
+.rev-check.is-info {
+  border-left-color: var(--slate);
+}
+
+.rev-check strong {
+  display: block;
+  color: var(--ink-primary);
+  font-size: 11.3px;
+}
+
+.rev-check span {
+  color: var(--ink-secondary);
+}
+
+.rev-list {
+  margin: 0;
+  padding-left: 15px;
+  font-size: 11.2px;
+  color: var(--ink-primary);
+  line-height: 1.4;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rev-connect-btn {
+  margin-top: auto;
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+  font-size: 11.2px;
+  font-weight: 700;
+  transition: background var(--transition), color var(--transition);
+}
+
+.rev-connect-btn:hover {
+  background: var(--accent);
+  color: #FFFFFF;
+}
+

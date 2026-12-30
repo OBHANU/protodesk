@@ -72,8 +72,16 @@
         <div id="generatingOverlay" class="generating-overlay" hidden>
           <div class="gen-card">
             <div class="gen-spinner" aria-hidden="true"></div>
-            <div class="gen-title">Designing your 3D prototype…</div>
-            <div id="genSubtext" class="gen-sub">Choosing safe, easy-to-buy parts and building layers</div>
+            <div class="gen-title">Engineering your 3D prototype…</div>
+            <div id="genSubtext" class="gen-sub">Assessing your goals, style &amp; real-world constraints</div>
+            <div id="genStepper" class="gen-stepper" aria-live="polite">
+              <span class="gst" data-s="0">Assess</span>
+              <span class="gst" data-s="1">Analyze</span>
+              <span class="gst" data-s="2">Design v1</span>
+              <span class="gst" data-s="3">Check</span>
+              <span class="gst" data-s="4">Redesign v2</span>
+              <span class="gst" data-s="5">Real-World</span>
+            </div>
           </div>
         </div>
 
@@ -190,6 +198,9 @@
             <button class="dock-tab" type="button" role="tab" aria-selected="false" data-tab="connections">
               How It Connects
             </button>
+            <button class="dock-tab" type="button" role="tab" aria-selected="false" data-tab="review">
+              AI Review <span id="tabReviewScore" class="tab-count">--</span>
+            </button>
             <button class="dock-tab" type="button" role="tab" aria-selected="false" data-tab="summary">
               Cost, Tools &amp; Safety
             </button>
@@ -220,7 +231,12 @@
             <div id="connectionsMap" class="connections-map"></div>
           </div>
 
-          <!-- Tab 4: Cost, Tools & Safety -->
+          <!-- Tab 4: AI Engineering Review -->
+          <div id="panelReview" class="tab-panel" role="tabpanel" hidden>
+            <div id="reviewGrid" class="review-grid"></div>
+          </div>
+
+          <!-- Tab 5: Cost, Tools & Safety -->
           <div id="panelSummary" class="tab-panel" role="tabpanel" hidden>
             <div id="summaryGrid" class="summary-grid"></div>
           </div>

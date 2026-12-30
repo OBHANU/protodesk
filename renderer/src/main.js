@@ -107,6 +107,7 @@ function renderAllViews() {
   $('#metaEngine').textContent = proto.engineLabel;
   $('#tabPartsCount').textContent = proto.parts.length;
   $('#tabStepsCount').textContent = proto.steps.length;
+  $('#tabReviewScore').textContent = proto.designReport ? `${proto.designReport.finalScore}` : '--';
 
   $('#railTotalCost').textContent = formatTotal(proto.parts, cur);
   $('#railBuildTime').textContent = proto.summary.buildTime;
@@ -115,11 +116,68 @@ function renderAllViews() {
   renderPartsStrip();
   renderStepsList();
   renderConnectionsMap();
+  renderReviewGrid();
   renderSummaryGrid();
 
   if (state.selectedPartId) {
     renderInspector(state.selectedPartId);
   }
+}
+
+function renderReviewGrid() {
+  const wrap = $('#reviewGrid');
+  if (!wrap) return;
+  const rep = state.prototype?.designReport;
+  if (!rep) {
+    wrap.innerHTML = '';
+    return;
+  }
+  const s = rep.stats || {};
+  const isLocal = !String(rep.engineMode || '').includes('2-Pass');
+
+  wrap.innerHTML = `
+    <div class="rev-card">
+      <h3>Design Score (v1 → v2)</h3>
+      <div class="rev-score-row">
+        <span class="rev-score-old">${rep.v1Score}</span>
+        <span class="rev-score-arrow">→</span>
+        <span class="rev-score-big">${rep.finalScore}</span>
+        <span class="rev-score-max">/100</span>
+      </div>
+      <div class="rev-stats">
+        <div><strong>Weight:</strong> ~${s.massG || 0} g</div>
+        <div><strong>Size:</strong> ${escapeHtml(s.sizeMm || 'Compact')}</div>
+        <div><strong>Power:</strong> ${escapeHtml(s.powerLabel || '5V USB')}</div>
+        <div><strong>Est. Run:</strong> ${escapeHtml(s.runtimeLabel || 'All day')}</div>
+        <div><strong>Perf:</strong> ${escapeHtml(s.perfLabel || 'Balanced')}</div>
+      </div>
+    </div>
+    <div class="rev-card">
+      <h3>Checks &amp; Redesign Fixes</h3>
+      ${(rep.checks || []).map((c) => `
+        <div class="rev-check ${c.severity === 'info' ? 'is-info' : ''}">
+          <strong>${c.severity === 'fixed' ? '✓ Fixed: ' : 'ℹ Checked: '}${escapeHtml(c.issue)}</strong>
+          <span>${escapeHtml(c.fix)}</span>
+        </div>
+      `).join('')}
+    </div>
+    <div class="rev-card">
+      <h3>Real-World Trade-Offs</h3>
+      <ul class="rev-list">
+        ${(rep.tradeoffs || []).map((t) => `<li>${escapeHtml(t)}</li>`).join('')}
+      </ul>
+      <div class="sum-note" style="margin-top:auto"><strong>Real-World Check:</strong> ${escapeHtml(s.compliance || 'Safe DIY voltage')}</div>
+    </div>
+    <div class="rev-card">
+      <h3>Goals Verified</h3>
+      <ul class="rev-list">
+        ${(rep.goals || []).map((g) => `<li>${escapeHtml(g)}</li>`).join('')}
+      </ul>
+      ${isLocal ? `<button id="btnRevConnectAI" type="button" class="rev-connect-btn">Connect Gemini / OpenAI for Custom 3D AI</button>` : `<div class="sum-note" style="margin-top:auto;color:var(--ok)"><strong>${escapeHtml(rep.engineMode)}</strong> active — custom 2-pass review enabled.</div>`}
+    </div>
+  `;
+
+  $('#btnRevConnectAI')?.addEventListener('click', openSettingsModal);
 }
 
 function renderPartsStrip() {
@@ -408,18 +466,29 @@ async function runGeneration() {
       (state.config.provider === 'openai' && state.config.hasOpenaiKey));
 
   overlay.hidden = false;
-  $('#genSubtext').textContent = useLive
-    ? `Asking ${state.config.provider === 'gemini' ? 'Gemini' : 'OpenAI'} and building 3D layers…`
-    : 'Choosing safe, easy-to-buy parts and building layers…';
+  const stepperPills = $$('#genStepper .gst');
+  stepperPills.forEach((el) => el.classList.remove('is-active', 'is-done'));
+  const onStage = (idx, text) => {
+    $('#genSubtext').textContent = text;
+    stepperPills.forEach((el) => {
+      const s = Number(el.dataset.s);
+      el.classList.toggle('is-done', s < idx);
+      el.classList.toggle('is-active', s === idx);
+    });
+  };
 
-  // Brief visual beat so transitions feel intentional and tactile
-  const waitMs = useLive ? 0 : 280;
-  await new Promise((r) => setTimeout(r, waitMs));
+  onStage(0, useLive
+    ? `Assessing your request with ${state.config.provider === 'gemini' ? 'Gemini' : 'OpenAI'}…`
+    : 'Assessing your goals, style & constraints…');
 
   const { prototype, note } = await generatePrototype(
     { device: device || 'Custom Smart Device', idea, functions },
-    state.config
+    state.config,
+    onStage
   );
+
+  stepperPills.forEach((el) => { el.classList.remove('is-active'); el.classList.add('is-done'); });
+  await new Promise((r) => setTimeout(r, 120));
 
   overlay.hidden = true;
   state.prototype = prototype;
@@ -579,6 +648,7 @@ function wireControls() {
       $('#panelParts').hidden = id !== 'parts';
       $('#panelSteps').hidden = id !== 'steps';
       $('#panelConnections').hidden = id !== 'connections';
+      $('#panelReview').hidden = id !== 'review';
       $('#panelSummary').hidden = id !== 'summary';
     });
   });

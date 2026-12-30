@@ -884,5 +884,29 @@ export const PART_TEMPLATES = {
     connectTip: 'Snap or bolt directly beneath the bottom frame plate, keeping the center balance clear.',
     mistake: 'Tall wide skids catch extra wind — trim low for maximum top speed.',
     geom: { type: 'landing_skids' }
+  },
+  driver_module: {
+    key: 'driver_module',
+    name: 'Power Driver / Safety Switch Board',
+    shortName: 'Power Driver',
+    techName: 'MOSFET / L298N / DRV8833 Motor Driver Board',
+    category: 'Power',
+    color: '#A94442',
+    qty: 1,
+    priceINR: 95,
+    priceUSD: 2.5,
+    difficulty: 'Beginner+',
+    tool: 'Screwdriver',
+    searchQuery: 'MOSFET switch module or DRV8833 dual motor driver',
+    alternative: 'Pumps & buzzers only: A single IRLZ44N MOSFET module (~₹45) is even smaller.',
+    simple: 'Acts like a heavy-duty light switch controlled by the tiny brain board — lets motors, pumps, or bright LEDs pull full power safely without burning out the brain.',
+    specs: [
+      'Protects the fragile brain board from voltage spikes and overheating.',
+      'Built-in aluminum cooling fins dump extra heat safely.',
+      'Screw terminals grip thick motor/pump wires securely.'
+    ],
+    connectTip: 'Place directly between the battery and your motor/pump; connect its tiny control input wire to a digital pin on the main brain.',
+    mistake: 'Never wire motors or water pumps straight to a microcontroller pin — always put this board in between.',
+    geom: { type: 'driver_module' }
   }
 };
