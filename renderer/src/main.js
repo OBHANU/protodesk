@@ -152,6 +152,12 @@ function renderPartsStrip() {
     card.addEventListener('click', () => {
       selectPart(card.dataset.partId, true);
     });
+    card.addEventListener('mouseenter', () => {
+      viewport?.setHoveredPart(card.dataset.partId);
+    });
+    card.addEventListener('mouseleave', () => {
+      viewport?.setHoveredPart(null);
+    });
   });
 }
 

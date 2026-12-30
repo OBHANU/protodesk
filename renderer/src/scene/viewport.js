@@ -46,10 +46,12 @@ export class ProtoViewport {
     this.sliceLayer = 5;
     this.mode = 'exploded'; // 'assembled' | 'exploded' | 'slice'
     this.xray = false;
-    this.showLabels = true;
+    this.showLabels = false; // Show part names only on hover/selection by default
     this.autoSpin = false;
     this.selectedId = null;
     this.hoveredId = null;
+    this.hoverCursor = null;
+    this.hoverFromCanvas = false;
     this.isolated = false;
     this.highlightedIds = new Set();
 
@@ -135,6 +137,9 @@ export class ProtoViewport {
     });
 
     this.canvas.addEventListener('pointermove', (e) => {
+      const rect = this.canvas.getBoundingClientRect();
+      this.hoverCursor = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      this.hoverFromCanvas = true;
       this._updatePointer(e);
       const hit = this._pickPart();
       const nextHover = hit ? hit.part.id : null;
@@ -142,6 +147,16 @@ export class ProtoViewport {
         this.hoveredId = nextHover;
         this.canvas.style.cursor = nextHover ? 'pointer' : 'grab';
         this.onHoverPart(nextHover);
+        this._applyVisualStates();
+      }
+    });
+
+    this.canvas.addEventListener('pointerleave', () => {
+      if (this.hoverFromCanvas && this.hoveredId !== null) {
+        this.hoveredId = null;
+        this.hoverCursor = null;
+        this.canvas.style.cursor = 'grab';
+        this.onHoverPart(null);
         this._applyVisualStates();
       }
     });
@@ -317,7 +332,17 @@ export class ProtoViewport {
 
   setShowLabels(enabled) {
     this.showLabels = Boolean(enabled);
-    this.labelLayer.style.display = this.showLabels ? 'block' : 'none';
+    this.labelLayer.style.display = 'block';
+    this._applyVisualStates();
+  }
+
+  setHoveredPart(partId) {
+    this.hoverFromCanvas = false;
+    this.hoverCursor = null;
+    if (this.hoveredId !== partId) {
+      this.hoveredId = partId || null;
+      this._applyVisualStates();
+    }
   }
 
   setAutoSpin(enabled) {
@@ -357,10 +382,10 @@ export class ProtoViewport {
 
   resetCamera() {
     const k = Math.max(0, Math.min(1, this.explodeTarget));
-    const scale = 1 + k * 0.34;
+    const scale = 1 + k * 0.44;
     this.camLerp = {
       pos: new THREE.Vector3(6.4 * scale, 4.7 * scale, 7.6 * scale),
-      target: new THREE.Vector3(0, 0.22 + k * 0.18, 0)
+      target: new THREE.Vector3(0, 0.16 + k * 0.12, 0)
     };
   }
 
@@ -411,9 +436,11 @@ export class ProtoViewport {
         o.mat.needsUpdate = true;
       });
 
+      const shouldShowLabel = group.visible && (this.showLabels || isHovered || isSelected);
       labelEl.classList.toggle('is-selected', isSelected);
-      labelEl.classList.toggle('is-dim', dimOthers);
-      labelEl.style.display = group.visible ? 'inline-flex' : 'none';
+      labelEl.classList.toggle('is-dim', this.showLabels && dimOthers);
+      labelEl.style.pointerEvents = this.showLabels ? 'auto' : 'none';
+      labelEl.style.display = shouldShowLabel ? 'inline-flex' : 'none';
     });
 
     if (this.guideLine) {
@@ -422,16 +449,32 @@ export class ProtoViewport {
   }
 
   _updateLabels() {
-    if (!this.showLabels) return;
     const w = this.canvas.clientWidth;
     const h = this.canvas.clientHeight;
     const temp = new THREE.Vector3();
     const placed = [];
 
     this.partEntries.forEach((entry) => {
-      if (!entry.group.visible) return;
+      const isSelected = entry.part.id === this.selectedId;
+      const isHovered = entry.part.id === this.hoveredId;
+      const shouldShow = entry.group.visible && (this.showLabels || isHovered || isSelected);
+      if (!shouldShow) {
+        entry.labelEl.style.display = 'none';
+        return;
+      }
+
+      // When hovering directly over the 3D part in hover-only mode, place label cleanly offset from cursor
+      if (!this.showLabels && isHovered && this.hoverFromCanvas && this.hoverCursor) {
+        const x = Math.max(76, Math.min(w - 76, this.hoverCursor.x));
+        const y = Math.max(78, Math.min(h - 76, this.hoverCursor.y - 30));
+        entry.labelEl.style.display = 'inline-flex';
+        entry.labelEl.style.left = `${x}px`;
+        entry.labelEl.style.top = `${y}px`;
+        return;
+      }
+
       temp.copy(entry.group.position);
-      temp.y += 0.12;
+      temp.y += 0.22;
       temp.project(this.camera);
 
       if (temp.z > 1) {
@@ -442,27 +485,31 @@ export class ProtoViewport {
       const sx = (temp.x * 0.5 + 0.5) * w;
       const sy = (-temp.y * 0.5 + 0.5) * h;
 
-      // Subtle side stagger so vertical stacks separate horizontally
-      const spreadX = (entry.part.layer % 2 === 0 ? 1 : -1) * Math.min(28, 10 + this.explodeCurrent * 32);
+      // Subtle side stagger only when all labels are pinned
+      const spreadX = this.showLabels
+        ? (entry.part.layer % 2 === 0 ? 1 : -1) * Math.min(28, 10 + this.explodeCurrent * 32)
+        : 0;
       const x = Math.max(66, Math.min(w - 66, sx + spreadX));
       const y = Math.max(82, Math.min(h - 82, sy));
 
       placed.push({ entry, x, y });
     });
 
-    // Lightweight 2D collision repulsion pass so callout labels never overlap
-    placed.sort((a, b) => a.y - b.y);
-    const minY = 26;
-    const minX = 94;
-    for (let pass = 0; pass < 3; pass++) {
-      for (let i = 0; i < placed.length; i++) {
-        for (let j = i + 1; j < placed.length; j++) {
-          const a = placed[i];
-          const b = placed[j];
-          if (Math.abs(a.x - b.x) < minX && Math.abs(a.y - b.y) < minY) {
-            const push = (minY - Math.abs(a.y - b.y)) * 0.55;
-            a.y = Math.max(82, a.y - push);
-            b.y = Math.min(h - 82, b.y + push);
+    if (this.showLabels && placed.length > 1) {
+      // Lightweight 2D collision repulsion pass so pinned callout labels never overlap
+      placed.sort((a, b) => a.y - b.y);
+      const minY = 26;
+      const minX = 94;
+      for (let pass = 0; pass < 3; pass++) {
+        for (let i = 0; i < placed.length; i++) {
+          for (let j = i + 1; j < placed.length; j++) {
+            const a = placed[i];
+            const b = placed[j];
+            if (Math.abs(a.x - b.x) < minX && Math.abs(a.y - b.y) < minY) {
+              const push = (minY - Math.abs(a.y - b.y)) * 0.55;
+              a.y = Math.max(82, a.y - push);
+              b.y = Math.min(h - 82, b.y + push);
+            }
           }
         }
       }
