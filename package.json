@@ -1,0 +1,29 @@
+{
+  "name": "protodesk",
+  "version": "1.0.0",
+  "description": "Turn any simple device idea into an interactive, dissectable 3D prototype with plain-English parts, build steps, and sourcing links.",
+  "main": "main.js",
+  "scripts": {
+    "build": "esbuild renderer/src/main.js --bundle --outfile=renderer/dist/bundle.js --format=iife --target=es2022 --minify",
+    "build:dev": "esbuild renderer/src/main.js --bundle --outfile=renderer/dist/bundle.js --format=iife --target=es2022 --sourcemap",
+    "start": "npm run build && electron .",
+    "preview": "npm run build && python3 -m http.server 4173 --directory renderer"
+  },
+  "keywords": [
+    "3d-prototype",
+    "hardware",
+    "maker",
+    "electron",
+    "threejs",
+    "bom",
+    "ai"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "three": "^0.172.0"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "esbuild": "^0.25.0"
+  }
+}

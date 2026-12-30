@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ProtoDesk — Turn Any Idea Into a 3D Prototype</title>
+  <meta name="description" content="Describe a device, your idea, and what it should do. ProtoDesk creates a dissectable 3D prototype with plain-English parts, build steps, and where to buy every item." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231F2428'/%3E%3Cpath d='M16 5L26 10.5V21.5L16 27L6 21.5V10.5L16 5Z' fill='none' stroke='%23FAF9F6' stroke-width='2.2' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='16' r='3.2' fill='%23D9542B'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles/main.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- 3/4 MAIN SPACE: Interactive 3D Studio + Bottom Parts Shelf -->
+    <main class="space-pane" aria-label="3D Prototype Workspace">
+      <!-- Top Minimal Floating Bar -->
+      <header class="space-topbar">
+        <div class="brand-cluster">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2L21 7V17L12 22L3 17V7L12 2Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M12 22V12M12 12L21 7M12 12L3 7" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" opacity="0.65"/>
+              <circle cx="12" cy="12" r="2.2" fill="#D9542B"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <span class="brand-name">ProtoDesk</span>
+            <span class="brand-divider">/</span>
+            <h1 id="deviceTitle" class="device-title">Smart Plant Pot</h1>
+          </div>
+        </div>
+
+        <div class="view-controls" role="toolbar" aria-label="3D view modes">
+          <div class="segmented" role="group" aria-label="Disassembly mode">
+            <button id="modeAssembled" class="seg-btn" type="button" data-mode="assembled">Assembled</button>
+            <button id="modeExploded" class="seg-btn is-active" type="button" data-mode="exploded">Exploded</button>
+            <button id="modeSlice" class="seg-btn" type="button" data-mode="slice">Layer Slice</button>
+          </div>
+          <div class="tool-icons">
+            <button id="btnLabels" class="icon-btn" type="button" title="Toggle 3D part labels" aria-pressed="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+              <span>Labels</span>
+            </button>
+            <button id="btnXray" class="icon-btn" type="button" title="See through outer shell" aria-pressed="false">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              <span>X-Ray</span>
+            </button>
+            <button id="btnSpin" class="icon-btn" type="button" title="Auto-rotate 3D model" aria-pressed="false">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+              <span>Spin</span>
+            </button>
+            <button id="btnResetView" class="icon-btn" type="button" title="Reset camera view">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+              <span>Reset</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- 3D Viewport Stage -->
+      <div id="stageWrap" class="stage-wrap">
+        <canvas id="sceneCanvas" aria-label="Interactive 3D prototype view"></canvas>
+        <div id="labelLayer" class="label-layer" aria-hidden="false"></div>
+
+        <!-- Subtle floating badge showing current device summary -->
+        <div id="stageMeta" class="stage-meta">
+          <span id="metaArchetype" class="meta-chip">Planter Vessel</span>
+          <span id="metaParts" class="meta-chip">9 Parts</span>
+          <span id="metaEngine" class="meta-chip meta-engine">Smart Local</span>
+        </div>
+
+        <!-- Loading Overlay when generating -->
+        <div id="generatingOverlay" class="generating-overlay" hidden>
+          <div class="gen-card">
+            <div class="gen-spinner" aria-hidden="true"></div>
+            <div class="gen-title">Designing your 3D prototype…</div>
+            <div id="genSubtext" class="gen-sub">Choosing safe, easy-to-buy parts and building layers</div>
+          </div>
+        </div>
+
+        <!-- Floating Dissect Control Bar -->
+        <div class="dissect-bar" role="region" aria-label="Dissection control">
+          <div id="explodeControl" class="slider-group">
+            <span class="slider-label">Assembled</span>
+            <input id="explodeSlider" type="range" min="0" max="100" value="38" aria-label="Dissect and explode amount" />
+            <span class="slider-label">Dissected</span>
+            <span id="explodeValue" class="slider-val">38%</span>
+          </div>
+          <div id="sliceControl" class="slider-group" hidden>
+            <span class="slider-label">Layers</span>
+            <input id="sliceSlider" type="range" min="0" max="5" value="5" step="1" aria-label="Visible layer slice" />
+            <span id="sliceValue" class="slider-val">All layers (6/6)</span>
+          </div>
+          <span class="stage-hint">Drag to rotate · Scroll to zoom · Click any part to inspect</span>
+        </div>
+
+        <!-- Floating Layman Part Inspector Drawer (inside 3/4 space) -->
+        <aside id="partInspector" class="part-inspector" aria-label="Selected part details" hidden>
+          <div class="insp-header">
+            <div class="insp-title-wrap">
+              <div class="insp-kicker">
+                <span id="inspDot" class="part-dot"></span>
+                <span id="inspCategory">Brain / Controller</span>
+                <span class="insp-sep">·</span>
+                <span id="inspLayer">Layer 3</span>
+              </div>
+              <h2 id="inspName" class="insp-name">ESP32 Wi-Fi Board</h2>
+              <div id="inspTech" class="insp-tech">ESP32-WROOM-32 DevKit v1 (30-pin)</div>
+            </div>
+            <button id="btnCloseInspector" class="close-btn" type="button" aria-label="Close part inspector">×</button>
+          </div>
+
+          <div class="insp-body">
+            <div class="insp-quick-row">
+              <div class="quick-stat">
+                <span class="qs-label">Est. Price</span>
+                <span id="inspPrice" class="qs-val">₹380</span>
+              </div>
+              <div class="quick-stat">
+                <span class="qs-label">Qty Needed</span>
+                <span id="inspQty" class="qs-val">1×</span>
+              </div>
+              <div class="quick-stat">
+                <span class="qs-label">Difficulty</span>
+                <span id="inspDiff" class="qs-val">Beginner</span>
+              </div>
+              <div class="quick-stat">
+                <span class="qs-label">Tools</span>
+                <span id="inspTool" class="qs-val">None</span>
+              </div>
+            </div>
+
+            <section class="insp-section">
+              <h3>In plain English</h3>
+              <p id="inspSimple" class="insp-p"></p>
+            </section>
+
+            <section class="insp-section">
+              <h3>Why your device needs it</h3>
+              <p id="inspWhy" class="insp-p"></p>
+            </section>
+
+            <section class="insp-section">
+              <h3>Where to buy it</h3>
+              <div class="search-copy-row">
+                <span class="search-label">Search term:</span>
+                <code id="inspQuery" class="search-code"></code>
+                <button id="btnCopyQuery" class="mini-btn" type="button">Copy</button>
+              </div>
+              <div id="inspSuppliers" class="supplier-list"></div>
+              <div id="inspAlt" class="alt-note"></div>
+            </section>
+
+            <section class="insp-section">
+              <h3>Key details made simple</h3>
+              <ul id="inspSpecs" class="specs-list"></ul>
+            </section>
+
+            <section class="insp-section">
+              <h3>How it fits & connects</h3>
+              <p id="inspConnect" class="insp-p"></p>
+            </section>
+
+            <section id="inspTipWrap" class="insp-callout callout-tip">
+              <strong>Watch out for:</strong> <span id="inspMistake"></span>
+            </section>
+
+            <section id="inspSafetyWrap" class="insp-callout callout-safety" hidden>
+              <strong>Safety note:</strong> <span id="inspSafety"></span>
+            </section>
+          </div>
+
+          <div class="insp-footer">
+            <button id="btnPrevPart" class="nav-btn" type="button">← Prev</button>
+            <button id="btnIsolate" class="isolate-btn" type="button" aria-pressed="false">Focus Only This</button>
+            <button id="btnNextPart" class="nav-btn" type="button">Next →</button>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Bottom Parts & Guide Dock (Anchored below 3D stage inside 3/4 space) -->
+      <section id="bottomDock" class="bottom-dock" aria-label="Parts, sourcing, and build guide">
+        <div class="dock-header">
+          <div class="dock-tabs" role="tablist" aria-label="Prototype information tabs">
+            <button class="dock-tab is-active" type="button" role="tab" aria-selected="true" data-tab="parts">
+              Parts &amp; Where to Buy <span id="tabPartsCount" class="tab-count">0</span>
+            </button>
+            <button class="dock-tab" type="button" role="tab" aria-selected="false" data-tab="steps">
+              Build Steps <span id="tabStepsCount" class="tab-count">0</span>
+            </button>
+            <button class="dock-tab" type="button" role="tab" aria-selected="false" data-tab="connections">
+              How It Connects
+            </button>
+            <button class="dock-tab" type="button" role="tab" aria-selected="false" data-tab="summary">
+              Cost, Tools &amp; Safety
+            </button>
+          </div>
+          <div class="dock-actions">
+            <button id="btnCurrency" class="currency-btn" type="button" title="Switch currency and supplier region">
+              <span id="currencyFlag">IN</span> · <span id="currencyCode">INR ₹</span>
+            </button>
+            <button id="btnToggleDock" class="dock-toggle" type="button" title="Collapse or expand parts shelf" aria-expanded="true">
+              <span id="dockToggleIcon">▾</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="dock-content">
+          <!-- Tab 1: Parts & Buy Cards -->
+          <div id="panelParts" class="tab-panel is-active" role="tabpanel">
+            <div id="partsStrip" class="parts-strip"></div>
+          </div>
+
+          <!-- Tab 2: Build Steps -->
+          <div id="panelSteps" class="tab-panel" role="tabpanel" hidden>
+            <div id="stepsList" class="steps-list"></div>
+          </div>
+
+          <!-- Tab 3: Connections Map -->
+          <div id="panelConnections" class="tab-panel" role="tabpanel" hidden>
+            <div id="connectionsMap" class="connections-map"></div>
+          </div>
+
+          <!-- Tab 4: Cost, Tools & Safety -->
+          <div id="panelSummary" class="tab-panel" role="tabpanel" hidden>
+            <div id="summaryGrid" class="summary-grid"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 1/4 RIGHT PANEL: Simple 3-Input Studio Rail -->
+    <aside class="input-rail" aria-label="Idea inputs">
+      <div class="rail-header">
+        <div class="rail-title-wrap">
+          <h2 class="rail-title">Describe Your Idea</h2>
+          <p class="rail-sub">No engineering words needed. Just explain what you want to make.</p>
+        </div>
+        <button id="btnSettings" class="gear-btn" type="button" title="AI engine settings" aria-label="Open AI settings">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+
+      <form id="ideaForm" class="idea-form" novalidate>
+        <div class="field">
+          <label for="inputDevice">
+            <span class="field-num">1</span>
+            <span>Device</span>
+          </label>
+          <input
+            id="inputDevice"
+            name="device"
+            type="text"
+            placeholder="e.g. Smart plant pot, Air monitor"
+            autocomplete="off"
+            value="Smart Plant Pot"
+          />
+        </div>
+
+        <div class="field">
+          <label for="inputIdea">
+            <span class="field-num">2</span>
+            <span>Idea</span>
+          </label>
+          <textarea
+            id="inputIdea"
+            name="idea"
+            rows="4"
+            placeholder="Tell us in plain words what it looks like and who uses it…"
+          >A self-watering indoor desk planter that stays friendly and cute, checks soil dryness on its own, and keeps my desk plant alive while I travel for a week.</textarea>
+        </div>
+
+        <div class="field">
+          <label for="inputFunctions">
+            <span class="field-num">3</span>
+            <span>Functions</span>
+          </label>
+          <textarea
+            id="inputFunctions"
+            name="functions"
+            rows="4"
+            placeholder="List what it should do, separated by commas or new lines…"
+          >Measure soil moisture, auto-water when dry with a quiet mini pump, show a simple happy/thirsty face on a small screen, send a phone alert when the water tank is low</textarea>
+          <div class="quick-funcs" aria-label="Common function suggestions">
+            <button type="button" class="chip-add" data-fn="phone alerts">+ Phone alert</button>
+            <button type="button" class="chip-add" data-fn="solar charging">+ Solar power</button>
+            <button type="button" class="chip-add" data-fn="voice or buzzer chime">+ Sound chime</button>
+            <button type="button" class="chip-add" data-fn="glowing status light">+ Glow light</button>
+          </div>
+        </div>
+
+        <button id="btnGenerate" class="btn-generate" type="submit">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L21 7V17L12 22L3 17V7L12 2Z"/><path d="M12 12L21 7M12 12L3 7M12 12V22"/></svg>
+          <span>Create 3D Prototype</span>
+        </button>
+      </form>
+
+      <div class="examples-block">
+        <div class="section-micro">Try an example</div>
+        <div id="examplesGrid" class="examples-grid"></div>
+      </div>
+
+      <div class="rail-footer">
+        <div class="summary-strip">
+          <div class="ss-item">
+            <span class="ss-lbl">Est. Total</span>
+            <strong id="railTotalCost">₹2,180</strong>
+          </div>
+          <div class="ss-item">
+            <span class="ss-lbl">Build Time</span>
+            <strong id="railBuildTime">2–3 hrs</strong>
+          </div>
+          <div class="ss-item">
+            <span class="ss-lbl">Level</span>
+            <strong id="railLevel">Beginner</strong>
+          </div>
+        </div>
+        <div class="export-row">
+          <button id="btnExportGuide" class="export-btn" type="button">Export Build Guide</button>
+          <button id="btnExportCsv" class="export-btn export-btn-ghost" type="button">BOM CSV</button>
+        </div>
+        <div id="railStatus" class="rail-status" aria-live="polite"></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Optional AI Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h2 id="settingsTitle">AI Engine Settings</h2>
+          <p class="modal-sub">ProtoDesk works 100% offline with its built-in Smart Local Architect. Optionally connect Gemini or OpenAI for open-ended custom designs.</p>
+        </div>
+        <button id="btnCloseSettings" class="close-btn" type="button" aria-label="Close settings">×</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="provider-options">
+          <label class="prov-card">
+            <input type="radio" name="provider" value="local" checked />
+            <div>
+              <strong>Smart Local Architect</strong>
+              <span>Instant, free, works offline. Built-in engineering catalog for hundreds of devices.</span>
+            </div>
+          </label>
+          <label class="prov-card">
+            <input type="radio" name="provider" value="gemini" />
+            <div>
+              <strong>Google Gemini API</strong>
+              <span>Uses your personal API key (stored locally on this device).</span>
+            </div>
+          </label>
+          <label class="prov-card">
+            <input type="radio" name="provider" value="openai" />
+            <div>
+              <strong>OpenAI API</strong>
+              <span>Uses your personal API key (stored locally on this device).</span>
+            </div>
+          </label>
+        </div>
+
+        <div id="geminiFields" class="key-fields" hidden>
+          <label for="geminiKeyInput">Gemini API Key <span id="geminiSavedBadge" class="saved-badge" hidden>Saved</span></label>
+          <input id="geminiKeyInput" type="password" placeholder="AIza…" autocomplete="off" />
+          <label for="geminiModelInput">Model</label>
+          <input id="geminiModelInput" type="text" value="gemini-2.5-flash" />
+        </div>
+
+        <div id="openaiFields" class="key-fields" hidden>
+          <label for="openaiKeyInput">OpenAI API Key <span id="openaiSavedBadge" class="saved-badge" hidden>Saved</span></label>
+          <input id="openaiKeyInput" type="password" placeholder="sk-…" autocomplete="off" />
+          <label for="openaiModelInput">Model</label>
+          <input id="openaiModelInput" type="text" value="gpt-4o-mini" />
+        </div>
+
+        <div id="browserKeyNote" class="modal-note" hidden>
+          In browser preview mode, keys are stored only in this browser session's local storage. Use the Electron desktop app for isolated main-process storage.
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <button id="btnCancelSettings" class="export-btn export-btn-ghost" type="button">Cancel</button>
+        <button id="btnSaveSettings" class="btn-generate btn-inline" type="button">Save Engine</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast feedback -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
