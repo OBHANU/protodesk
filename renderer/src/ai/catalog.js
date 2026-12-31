@@ -908,5 +908,101 @@ export const PART_TEMPLATES = {
     connectTip: 'Place directly between the battery and your motor/pump; connect its tiny control input wire to a digital pin on the main brain.',
     mistake: 'Never wire motors or water pumps straight to a microcontroller pin — always put this board in between.',
     geom: { type: 'driver_module' }
+  },
+  nano_pcb: {
+    key: 'nano_pcb',
+    name: 'Thumbnail Wi-Fi Camera Brain',
+    shortName: 'Nano Cam Brain',
+    techName: 'Seeed XIAO ESP32S3 Sense (21 × 17.5 mm)',
+    category: 'Brain',
+    color: '#1E7A56',
+    qty: 1,
+    priceINR: 1380,
+    priceUSD: 14.0,
+    difficulty: 'Beginner',
+    tool: 'USB-C cable',
+    searchQuery: 'Seeed Studio XIAO ESP32S3 Sense camera board',
+    alternative: 'Even smaller tip only: Use a 1.6 mm OVM6946 medical endoscope sensor wired by thin cable to this board hidden nearby.',
+    simple: 'The smallest easy-to-buy DIY board that packs Wi-Fi, Bluetooth, microphone, microSD, AND a camera connector into something the size of your thumb!',
+    specs: [
+      'Tiny 21 × 17.5 mm footprint — about one-third the size of a standard ESP32 board.',
+      'Streams live video directly to your phone browser over Wi-Fi.',
+      'Built-in lithium battery charging pads on the underside (no extra charger board needed!).'
+    ],
+    connectTip: 'The flat camera ribbon snaps straight into the top board; tuck the battery snugly behind it.',
+    mistake: 'Remember to clip on the tiny black external Wi-Fi antenna included in the box or video range drops sharply.',
+    geom: { type: 'nano_pcb' }
+  },
+  micro_lens: {
+    key: 'micro_lens',
+    name: 'Micro Pinhole / Endoscope Lens',
+    shortName: 'Micro Lens',
+    techName: 'OV2640 / OV5640 Mini Flex Lens (5–8 mm head)',
+    category: 'Sensor',
+    color: '#2E7D6F',
+    qty: 1,
+    priceINR: 420,
+    priceUSD: 7.5,
+    difficulty: 'Beginner+',
+    tool: 'Tweezers',
+    searchQuery: 'OV2640 extended flex cable mini camera lens module',
+    alternative: 'True ant-scale optics (~1.6 mm tip): OVM6946 medical micro-camera module (expensive, ~₹4,500+).',
+    simple: 'A miniature smartphone-grade glass eye on a thin ribbon cable — lets you poke just the tiny lens out while hiding the brain and battery behind it.',
+    specs: [
+      'Lens tip is roughly 5–8 mm wide (or down to 1.6 mm with medical endoscope optics).',
+      'Peels off real crisp color images right onto your mobile phone.',
+      'Flexible copper ribbon lets you curve it neatly around inside a round shell.'
+    ],
+    connectTip: 'Align the convex blue glass right behind the circular front bezel ring and peel off the protective film.',
+    mistake: 'Never crease the copper flex ribbon sharply — keep a smooth soft bend radius.',
+    geom: { type: 'micro_lens' }
+  },
+  micro_iris: {
+    key: 'micro_iris',
+    name: 'Micro Low-Light / IR Iris Ring',
+    shortName: 'Iris LED Ring',
+    techName: '8-LED Mini 850nm IR / Red Accent Ring',
+    category: 'Action Part',
+    color: '#D94436',
+    qty: 1,
+    priceINR: 110,
+    priceUSD: 2.5,
+    difficulty: 'Beginner',
+    tool: 'None',
+    searchQuery: 'mini circular 8 LED ring 5V IR or RGB',
+    alternative: 'Stealth mode: Use 940nm invisible infrared LEDs paired with a "NoIR" lens for zero visible glow.',
+    simple: 'A tiny glowing halo circling the eye lens — gives that iconic sci-fi look and lights up dark spaces so the camera still sees clearly.',
+    specs: [
+      'Low power draw at gentle brightness.',
+      'Infrared option lets a NoIR camera see in total darkness without visible light.'
+    ],
+    connectTip: 'Centers snugly right behind the outer anodized bezel around the lens barrel.',
+    mistake: 'Keep infrared LEDs dimmed slightly inside enclosed shells so heat stays low.',
+    geom: { type: 'micro_iris', ledColor: '#D94436' }
+  },
+  micro_battery: {
+    key: 'micro_battery',
+    name: 'Micro Coin / Pouch Battery',
+    shortName: 'Micro Battery',
+    techName: '3.7V 150–250mAh Micro LiPo Cell',
+    category: 'Power',
+    color: '#C98A18',
+    qty: 1,
+    priceINR: 185,
+    priceUSD: 3.5,
+    difficulty: 'Beginner',
+    tool: 'None',
+    searchQuery: '3.7V 200mAh mini LiPo battery rechargeable',
+    alternative: 'Longer runtime: Connect a slim 500mAh pouch tucked behind a collar, pocket, or mount.',
+    simple: 'A fingernail-sized rechargeable battery like the ones inside wireless earbuds — powers the camera wirelessly for mobile viewing.',
+    specs: [
+      'Gives ~25–45 minutes of live Wi-Fi video streaming per charge (longer in sleep/photo mode).',
+      'Built-in tiny protection chip stops over-discharge.',
+      'Recharges right through the XIAO board USB-C port.'
+    ],
+    connectTip: 'Isolate the silver casing with a thin strip of Kapton or electrical tape before tucking behind the PCB.',
+    mistake: 'Tiny batteries warm up during nonstop Wi-Fi streaming — use snapshot/motion mode for long runs.',
+    safety: 'Never crush, pierce, or short-circuit micro lithium cells — keep away from metal casing edges.',
+    geom: { type: 'micro_battery' }
   }
 };

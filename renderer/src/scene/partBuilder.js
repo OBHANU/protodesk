@@ -1401,6 +1401,170 @@ export function buildPartMesh(part, prototype) {
       break;
     }
 
+    case 'micro_eye_front': {
+      // Front hemispherical biomimetic insect-eye outer cap with dark compound aperture bezel
+      const shellHex = spec.color || '#2A3038';
+      const accentHexLocal = spec.accent || '#D94436';
+      const dome = new THREE.Mesh(
+        new THREE.SphereGeometry(0.95, 36, 20, 0, Math.PI * 2, 0, Math.PI * 0.56),
+        stdMat(shellHex, { roughness: 0.28, metalness: 0.65, side: THREE.DoubleSide })
+      );
+      dome.rotation.x = Math.PI / 2;
+      group.add(dome);
+
+      // Sleek anodized chamfered iris trim ring around the eye opening
+      const bezel = new THREE.Mesh(
+        new THREE.TorusGeometry(0.46, 0.065, 16, 36),
+        stdMat(accentHexLocal, { roughness: 0.24, metalness: 0.72 })
+      );
+      bezel.position.z = 0.84;
+      group.add(bezel);
+
+      // Subtle glowing Ant-Man visor seam arc across sides
+      const seam = new THREE.Mesh(
+        new THREE.TorusGeometry(0.955, 0.022, 10, 40),
+        stdMat(accentHexLocal, { roughness: 0.25, emissive: accentHexLocal, emissiveIntensity: 0.65 })
+      );
+      seam.position.z = 0.04;
+      group.add(seam);
+      break;
+    }
+
+    case 'micro_eye_rear': {
+      // Rear metallic capsule shell with micro heat-sink ridges
+      const shellHex = spec.color || '#2A3038';
+      const back = new THREE.Mesh(
+        new THREE.SphereGeometry(0.95, 36, 20, 0, Math.PI * 2, 0, Math.PI * 0.52),
+        stdMat(shellHex, { roughness: 0.34, metalness: 0.58, side: THREE.DoubleSide })
+      );
+      back.rotation.x = -Math.PI / 2;
+      group.add(back);
+
+      // Delicate cooling fins / grip ridges on back hemisphere
+      const finMat = stdMat('#1D2127', { roughness: 0.45, metalness: 0.7 });
+      for (let i = -2; i <= 2; i++) {
+        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.62 - Math.abs(i) * 0.08, 0.14), finMat);
+        fin.position.set(i * 0.18, 0, -0.84);
+        group.add(fin);
+      }
+
+      // Magnetic / micro-clip mount nub at back
+      const clip = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.18, 0.22, 0.18, 20),
+        stdMat('#B7BEC6', { roughness: 0.28, metalness: 0.85 })
+      );
+      clip.rotation.x = Math.PI / 2;
+      clip.position.z = -0.96;
+      group.add(clip);
+      break;
+    }
+
+    case 'micro_lens': {
+      // Ultra-miniature endoscope / pinhole camera optic module with copper flex ribbon
+      const collar = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.32, 0.36, 0.42, 28),
+        stdMat('#1D2126', { roughness: 0.28, metalness: 0.78 })
+      );
+      collar.rotation.x = Math.PI / 2;
+      group.add(collar);
+
+      // Multi-coated sapphire blue-violet convex glass optic
+      const glass = new THREE.Mesh(
+        new THREE.SphereGeometry(0.28, 28, 18),
+        new THREE.MeshPhysicalMaterial({
+          color: '#193558',
+          roughness: 0.04,
+          metalness: 0.15,
+          clearcoat: 1,
+          emissive: '#102848',
+          emissiveIntensity: 0.25
+        })
+      );
+      glass.scale.set(1, 1, 0.55);
+      glass.position.z = 0.2;
+      group.add(glass);
+
+      // Fine copper micro-flex ribbon trailing back to thumbnail PCB
+      const flex = new THREE.Mesh(
+        new THREE.BoxGeometry(0.24, 0.025, 0.65),
+        stdMat('#C97F34', { roughness: 0.42, metalness: 0.45 })
+      );
+      flex.position.set(0, -0.06, -0.45);
+      group.add(flex);
+      break;
+    }
+
+    case 'micro_iris': {
+      // Glowing miniature IR / night-vision compound-eye LED ring
+      const glowHex = spec.ledColor || '#D94436';
+      const pcb = new THREE.Mesh(
+        new THREE.TorusGeometry(0.46, 0.055, 14, 36),
+        stdMat('#1B1F24', { roughness: 0.45 })
+      );
+      group.add(pcb);
+
+      for (let i = 0; i < 8; i++) {
+        const ang = (i / 8) * Math.PI * 2;
+        const dot = new THREE.Mesh(
+          new THREE.SphereGeometry(0.055, 12, 10),
+          stdMat(glowHex, { emissive: glowHex, emissiveIntensity: 1.5, roughness: 0.18 })
+        );
+        dot.position.set(Math.cos(ang) * 0.46, Math.sin(ang) * 0.46, 0.04);
+        group.add(dot);
+      }
+      break;
+    }
+
+    case 'nano_pcb': {
+      // Thumbnail-sized Seeed XIAO ESP32-S3 Sense style board (21 × 17.5mm)
+      const board = new THREE.Mesh(
+        new THREE.BoxGeometry(0.95, 0.95, 0.08),
+        stdMat('#FFFFFF', { map: createPcbTexture('#1C2229', 'XIAO S3 CAM'), roughness: 0.35, metalness: 0.2 })
+      );
+      group.add(board);
+
+      const rfCan = new THREE.Mesh(
+        new THREE.BoxGeometry(0.52, 0.52, 0.14),
+        stdMat('#CBD2D8', { roughness: 0.24, metalness: 0.88 })
+      );
+      rfCan.position.set(0, 0.08, 0.09);
+      group.add(rfCan);
+
+      const usb = new THREE.Mesh(
+        new THREE.BoxGeometry(0.32, 0.18, 0.14),
+        stdMat('#BFC7CE', { roughness: 0.25, metalness: 0.88 })
+      );
+      usb.position.set(0, -0.42, 0.08);
+      group.add(usb);
+      break;
+    }
+
+    case 'micro_battery': {
+      // Ultra-compact flat coin/pouch micro LiPo (150-250mAh)
+      const cell = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.56, 0.56, 0.2, 32),
+        stdMat('#CFD5DB', { roughness: 0.28, metalness: 0.78 })
+      );
+      cell.rotation.x = Math.PI / 2;
+      group.add(cell);
+
+      // Amber Kapton tape protection rim
+      const tape = new THREE.Mesh(
+        new THREE.BoxGeometry(0.45, 0.16, 0.24),
+        stdMat('#D7902B', { roughness: 0.35, transparent: true, opacity: 0.92 })
+      );
+      tape.position.set(0, 0.44, 0);
+      group.add(tape);
+
+      // Hair-thin leads
+      const rLead = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.32, 8), stdMat('#D13B32'));
+      rLead.position.set(-0.08, 0.65, 0);
+      const bLead = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.32, 8), stdMat('#202428'));
+      bLead.position.set(0.08, 0.65, 0);
+      group.add(rLead, bLead);
+      break;
+    }
+
     default: {
       const box = new THREE.Mesh(
         extrudeRounded(spec.w || 1.0, spec.d || 0.7, 0.12, spec.h || 0.28, 0.03),

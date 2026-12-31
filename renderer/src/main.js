@@ -1,6 +1,7 @@
 import { ProtoViewport } from './scene/viewport.js';
 import { QUICK_EXAMPLES } from './ai/architect.js';
 import { generatePrototype } from './ai/liveAi.js';
+import { applyChatModification } from './ai/chatEngine.js';
 import { LAYER_NAMES, formatPrice, formatTotal, getSuppliersForPart } from './ai/catalog.js';
 import { exportBomCsv, exportBuildGuideHtml } from './ui/exporters.js';
 
@@ -19,7 +20,9 @@ const state = {
   prototype: null,
   selectedPartId: null,
   activeStep: null,
-  isolated: false
+  isolated: false,
+  chatHistory: [],
+  railTab: 'inputs'
 };
 
 let viewport = null;
@@ -512,9 +515,10 @@ async function runGeneration() {
   $('#sliceControl').hidden = true;
 
   renderAllViews();
+  resetChatWelcome(prototype);
   $('#partsStrip').scrollLeft = 0;
   $('#stepsList').scrollLeft = 0;
-  $('#railStatus').textContent = note || `Built ${prototype.parts.length} parts · Click any part to dissect.`;
+  $('#railStatus').textContent = note || `Built ${prototype.parts.length} parts · Use AI Chat to tweak or search parts.`;
   if (note) showToast(note);
 }
 
@@ -756,11 +760,184 @@ async function saveSettings() {
   }
 
   $('#settingsModal').hidden = true;
+  updateChatEngineTag();
   showToast(provider === 'local' ? 'Using Smart Local Architect (offline)' : `Switched to ${provider === 'gemini' ? 'Gemini' : 'OpenAI'} AI`);
+}
+
+function updateChatEngineTag() {
+  const tag = $('#chatEngineTag');
+  if (!tag) return;
+  const prov = state.config.provider || 'local';
+  const hasKey = (prov === 'gemini' && state.config.hasGeminiKey) || (prov === 'openai' && state.config.hasOpenaiKey);
+  if (prov === 'gemini' && hasKey) tag.textContent = 'Gemini + Web';
+  else if (prov === 'openai' && hasKey) tag.textContent = 'OpenAI';
+  else tag.textContent = 'Smart Local';
+}
+
+function switchRailTab(tab) {
+  state.railTab = tab;
+  const isChat = tab === 'chat';
+  $('#railTabInputs').classList.toggle('is-active', !isChat);
+  $('#railTabInputs').setAttribute('aria-selected', String(!isChat));
+  $('#railTabChat').classList.toggle('is-active', isChat);
+  $('#railTabChat').setAttribute('aria-selected', String(isChat));
+  $('#railInputsPanel').hidden = isChat;
+  $('#railChatPanel').hidden = !isChat;
+  if (isChat) {
+    $('#chatBadge').hidden = true;
+    const box = $('#chatMessages');
+    if (box) box.scrollTop = box.scrollHeight;
+  }
+}
+
+function resetChatWelcome(proto) {
+  const score = proto.designReport?.finalScore ?? 85;
+  const topCheck = proto.designReport?.checks?.[0]?.fix || 'Ready for follow-up modifications.';
+  state.chatHistory = [{
+    role: 'ai',
+    text: `Built "${proto.title}" (${proto.archetypeLabel} · ${proto.parts.length} parts · Score ${score}/100).\n\n${topCheck}\n\nTell me any correction or ask me to search real part combinations!`,
+    changes: [],
+    webCombos: [],
+    sources: []
+  }];
+  renderChatMessages();
+  if (state.railTab !== 'chat') {
+    $('#chatBadge').hidden = false;
+  }
+}
+
+function renderChatMessages() {
+  const wrap = $('#chatMessages');
+  if (!wrap) return;
+  wrap.innerHTML = state.chatHistory.map((m) => {
+    const changesHtml = (m.changes && m.changes.length)
+      ? `<div class="chat-changes">${m.changes.map((c) => `<span class="chat-chg-pill">✓ ${escapeHtml(c)}</span>`).join('')}</div>`
+      : '';
+
+    const combosHtml = (m.webCombos && m.webCombos.length)
+      ? `<div class="chat-combos">${m.webCombos.map((c) => {
+        const gUrl = c.links?.google || `https://www.google.com/search?q=${encodeURIComponent(c.searchQuery || c.name)}`;
+        const sUrl = c.links?.store || (state.config.currency === 'USD'
+          ? `https://www.digikey.com/en/products/result?keywords=${encodeURIComponent(c.searchQuery || c.name)}`
+          : `https://robu.in/?s=${encodeURIComponent(c.searchQuery || c.name)}`);
+        return `
+          <div class="chat-combo">
+            <strong>${escapeHtml(c.name)} · ${escapeHtml(c.estPrice || '')}</strong>
+            <div class="cc-meta">${escapeHtml(c.parts || '')}</div>
+            ${c.sizeOrSpec ? `<div class="cc-meta">${escapeHtml(c.sizeOrSpec)}</div>` : ''}
+            <div class="cc-links">
+              <a href="${escapeHtml(sUrl)}" data-url="${escapeHtml(sUrl)}">${state.config.currency === 'USD' ? 'Digi-Key' : 'Robu.in'} →</a>
+              <a href="${escapeHtml(gUrl)}" data-url="${escapeHtml(gUrl)}">Google Web →</a>
+            </div>
+          </div>`;
+      }).join('')}</div>`
+      : '';
+
+    const sourcesHtml = (m.sources && m.sources.length)
+      ? `<div class="chat-sources"><span class="chat-sources-title">${m.grounded ? 'Live Web Sources' : 'Search Links'}</span>${m.sources.map((s) => `<a class="chat-source-link" href="${escapeHtml(s.url)}" data-url="${escapeHtml(s.url)}">${escapeHtml(s.title)} ↗</a>`).join('')}</div>`
+      : '';
+
+    return `
+      <div class="chat-msg ${m.role === 'user' ? 'is-user' : 'is-ai'}">
+        <div class="chat-msg-text">${escapeHtml(m.text)}</div>
+        ${changesHtml}
+        ${combosHtml}
+        ${sourcesHtml}
+      </div>`;
+  }).join('');
+
+  wrap.querySelectorAll('a[data-url]').forEach((a) => {
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      openSafeLink(a.dataset.url);
+    });
+  });
+
+  wrap.scrollTop = wrap.scrollHeight;
+}
+
+async function sendChatMessage(rawText) {
+  const msg = (rawText || '').trim();
+  if (!msg || !state.prototype) return;
+
+  switchRailTab('chat');
+  state.chatHistory.push({ role: 'user', text: msg });
+  renderChatMessages();
+
+  const inputEl = $('#chatInput');
+  const sendBtn = $('#btnChatSend');
+  inputEl.value = '';
+  sendBtn.disabled = true;
+  const useWebSearch = Boolean($('#chkWebSearch')?.checked);
+
+  const thinkingEntry = { role: 'ai', text: useWebSearch ? 'Checking web & updating 3D model…' : 'Updating & re-checking 3D model…' };
+  state.chatHistory.push(thinkingEntry);
+  renderChatMessages();
+
+  const res = await applyChatModification({
+    message: msg,
+    currentProto: state.prototype,
+    history: state.chatHistory.slice(0, -1),
+    config: state.config,
+    useWebSearch
+  });
+
+  // Replace thinking indicator with real reply
+  state.chatHistory.pop();
+  state.chatHistory.push({
+    role: 'ai',
+    text: res.reply,
+    changes: res.changes || [],
+    webCombos: res.webCombos || [],
+    sources: res.sources || [],
+    grounded: Boolean(res.grounded)
+  });
+
+  // Reload live 3D prototype & bottom dock tabs if modified
+  if (res.prototype && res.prototype !== state.prototype) {
+    state.prototype = res.prototype;
+    state.selectedPartId = null;
+    state.activeStep = null;
+    state.isolated = false;
+    $('#partInspector').hidden = true;
+    viewport.loadPrototype(state.prototype);
+    viewport.setMode($('#modeAssembled').classList.contains('is-active') ? 'assembled' : 'exploded');
+    viewport.setExplode(Number($('#explodeSlider').value) / 100);
+    viewport.resetCamera();
+    renderAllViews();
+    $('#railStatus').textContent = `Updated via AI Chat · ${state.prototype.parts.length} parts.`;
+  }
+
+  renderChatMessages();
+  sendBtn.disabled = false;
+  inputEl.focus();
+}
+
+function wireChatControls() {
+  $$('.rail-tab').forEach((btn) => {
+    btn.addEventListener('click', () => switchRailTab(btn.dataset.rail));
+  });
+
+  $('#chatForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    sendChatMessage($('#chatInput').value);
+  });
+
+  $('#chatInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendChatMessage($('#chatInput').value);
+    }
+  });
+
+  $$('.chat-chip').forEach((chip) => {
+    chip.addEventListener('click', () => sendChatMessage(chip.dataset.msg));
+  });
 }
 
 async function init() {
   await loadConfig();
+  updateChatEngineTag();
   renderExamples();
 
   viewport = new ProtoViewport($('#sceneCanvas'), $('#labelLayer'), {
@@ -768,6 +945,7 @@ async function init() {
   });
 
   wireControls();
+  wireChatControls();
   await runGeneration();
 }
 

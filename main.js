@@ -114,51 +114,62 @@ ipcMain.handle('file:save', async (_event, { defaultName, content, filters }) =>
 });
 
 // IPC: Optional Live AI proxy (Gemini / OpenAI) so keys stay in the main process
-ipcMain.handle('ai:generate', async (_event, { systemPrompt, userPrompt }) => {
+ipcMain.handle('ai:generate', async (_event, { systemPrompt, userPrompt, useWebSearch = false, wantJson = true }) => {
   const cfg = readConfig();
   try {
     if (cfg.provider === 'gemini') {
       if (!cfg.geminiKey) return { ok: false, error: 'No Gemini API key configured.' };
       const model = encodeURIComponent(cfg.geminiModel || 'gemini-2.5-flash');
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(cfg.geminiKey)}`;
+      const body = {
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+        generationConfig: {
+          temperature: 0.45,
+          ...(wantJson && !useWebSearch ? { responseMimeType: 'application/json' } : {})
+        },
+        ...(useWebSearch ? { tools: [{ google_search: {} }] } : {})
+      };
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-          generationConfig: {
-            temperature: 0.4,
-            responseMimeType: 'application/json'
-          }
-        })
+        body: JSON.stringify(body)
       });
       if (!res.ok) {
         const errText = await res.text();
         return { ok: false, error: `Gemini error (${res.status}): ${errText.slice(0, 200)}` };
       }
       const data = await res.json();
-      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      return { ok: true, text, provider: 'gemini' };
+      const cand = data?.candidates?.[0];
+      const text = cand?.content?.parts?.map((p) => p.text || '').join('') || '';
+      const rawChunks = cand?.groundingMetadata?.groundingChunks || [];
+      const sources = rawChunks
+        .map((c) => c?.web)
+        .filter((w) => w && w.uri && /^https?:\/\//.test(w.uri))
+        .slice(0, 6)
+        .map((w) => ({ title: w.title || w.uri, url: w.uri }));
+      return { ok: true, text, sources, provider: 'gemini', grounded: Boolean(useWebSearch && sources.length) };
     }
 
     if (cfg.provider === 'openai') {
       if (!cfg.openaiKey) return { ok: false, error: 'No OpenAI API key configured.' };
+      const reqModel = cfg.openaiModel || 'gpt-4o-mini';
+      const body = {
+        model: reqModel,
+        temperature: 0.45,
+        ...(wantJson ? { response_format: { type: 'json_object' } } : {}),
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userPrompt }
+        ]
+      };
       const res = await fetch('https://api.openai.com/v1/chat/completions', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${cfg.openaiKey}`
         },
-        body: JSON.stringify({
-          model: cfg.openaiModel || 'gpt-4o-mini',
-          temperature: 0.4,
-          response_format: { type: 'json_object' },
-          messages: [
-            { role: 'system', content: systemPrompt },
-            { role: 'user', content: userPrompt }
-          ]
-        })
+        body: JSON.stringify(body)
       });
       if (!res.ok) {
         const errText = await res.text();
@@ -166,7 +177,7 @@ ipcMain.handle('ai:generate', async (_event, { systemPrompt, userPrompt }) => {
       }
       const data = await res.json();
       const text = data?.choices?.[0]?.message?.content || '';
-      return { ok: true, text, provider: 'openai' };
+      return { ok: true, text, sources: [], provider: 'openai', grounded: false };
     }
 
     return { ok: false, error: 'Local mode active' };

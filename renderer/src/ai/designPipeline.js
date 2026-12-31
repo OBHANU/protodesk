@@ -14,7 +14,8 @@ const PART_MASS_G = {
   buttons: 7, dial: 14, antenna: 10, gps: 18, gasket: 6,
   standoffs: 22, wire_harness: 18, flight_controller: 28,
   drone_motors: 132, drone_props: 18, drone_battery: 178,
-  rc_receiver: 4, landing_skids: 28, driver_module: 16
+  rc_receiver: 4, landing_skids: 28, driver_module: 16,
+  nano_pcb: 6, micro_lens: 3, micro_iris: 2, micro_battery: 7
 };
 
 export function extractDesignConstraints({ device, idea, functions }) {
@@ -29,9 +30,11 @@ export function extractDesignConstraints({ device, idea, functions }) {
     portable: /\b(portable|pocket|handheld|carry|wear|wrist|travel|light|lightweight)\b/.test(text),
     quiet: /\b(quiet|silent|night|bedside|baby|bedroom|library)\b/.test(text),
     longLife: /\b(week|days|all night|long battery|solar|travel|camping|backup)\b/.test(text),
-    safety: /\b(kid|child|grandparent|elderly|senior|pill|medicine|pet|dog|cat|safe)\b/.test(text)
+    safety: /\b(kid|child|grandparent|elderly|senior|pill|medicine|pet|dog|cat|safe)\b/.test(text),
+    microScale: /\b(ant\s*man|ant-man|size of ant|ant|micro|nano|tiny|endoscope|pinhole|eyeball)\b/.test(text)
   };
 
+  if (flags.microScale) goals.push('Ultra-miniature camera optics');
   if (flags.speed) goals.push('High speed & strong punch');
   if (flags.stealth) goals.push('Low-visibility sleek profile');
   if (flags.spaceship) goals.push('Futuristic spaceship styling');
@@ -55,7 +58,7 @@ function estimatePhysics(proto, flags) {
   proto.parts.forEach((p) => {
     const qty = p.qty || 1;
     const baseKey = p.key || p.id;
-    const guessMass = PART_MASS_G[baseKey] ?? (p.isShell ? (proto.archetype === 'drone' ? 68 : 95) : 18);
+    const guessMass = PART_MASS_G[baseKey] ?? (p.isShell ? (proto.archetype === 'drone' ? 68 : (proto.archetype === 'micro_eye' ? 8 : 95)) : 18);
     massG += guessMass * qty;
     totalINR += (p.priceINR || 0) * qty;
     totalUSD += (p.priceUSD || 0) * qty;
@@ -66,6 +69,19 @@ function estimatePhysics(proto, flags) {
     if (p.geom?.type === 'led_ring') estAvgWatts += 0.9;
     if (p.geom?.type === 'wheels_set') estAvgWatts += 4.5;
   });
+
+  if (proto.archetype === 'micro_eye') {
+    return {
+      massG: Math.round(massG),
+      sizeMm: '26 × 26 × 19 mm (DIY) · 1.6 mm tip',
+      runtimeLabel: '30–45 min Wi-Fi video',
+      perfLabel: '720p live mobile stream',
+      powerLabel: '3.7V 200mAh micro LiPo',
+      compliance: 'Privacy & Wi-Fi FCC/WPC safe',
+      totalINR: Math.round(totalINR),
+      totalUSD: Math.round(totalUSD)
+    };
+  }
 
   if (proto.archetype === 'drone') {
     const shell = proto.parts.find((p) => p.id === 'drone_canopy');
@@ -244,6 +260,23 @@ export function runEngineeringReview(proto, input) {
       issue: 'Real-world flying law & prop safety check',
       fix: `Est. weight ${v1Stats.massG}g — fly only in open spaces away from people, and note India DGCA rules (Digital Sky registration required above 250g Nano class).`
     });
+  }
+
+  // 2b. REAL-WORLD CHECK: True Ant-Scale Physics Limit & Thermal Check
+  if (proto.archetype === 'micro_eye') {
+    checks.push({
+      severity: 'fixed',
+      issue: 'True 3 mm ant-size wireless camera + battery is not physically buildable with off-the-shelf electronics',
+      fix: 'Switched to the smallest real DIY streaming combo: Seeed XIAO ESP32S3 Sense (21×17.5 mm) + curved OV2640 flex lens (~5 mm front eye) — or tether a 1.6 mm OVM6946 endoscope tip on a thin cable.'
+    });
+    checks.push({
+      severity: 'info',
+      issue: 'Metal casing vs. Wi-Fi signal check',
+      fix: 'Left non-metal resin seam around the internal FPC patch antenna so live mobile video stays strong without external wires.'
+    });
+    tradeoffs.push('Movie-scale ant size vs. real Wi-Fi battery: A working standalone mobile-streaming eye fits in ~26 mm (about the size of a ₹10 coin). To look truly ant-sized, run just the 1.6–5 mm lens tip out on a thin flex cable and hide the brain & battery nearby.');
+    improvements.push('Used smallest real-world Wi-Fi camera board (XIAO ESP32S3 Sense) with heat-fin back shell and internal patch antenna.');
+    score += 12;
   }
 
   // 3. REAL-WORLD CHECK: Splash / Moisture Protection

@@ -6,7 +6,7 @@
   <title>ProtoDesk — Turn Any Idea Into a 3D Prototype</title>
   <meta name="description" content="Describe a device, your idea, and what it should do. ProtoDesk creates a dissectable 3D prototype with plain-English parts, build steps, and where to buy every item." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231F2428'/%3E%3Cpath d='M16 5L26 10.5V21.5L16 27L6 21.5V10.5L16 5Z' fill='none' stroke='%23FAF9F6' stroke-width='2.2' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='16' r='3.2' fill='%23D9542B'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="styles/main.css?v=2" />
+  <link rel="stylesheet" href="styles/main.css?v=3" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -256,63 +256,103 @@
         </button>
       </div>
 
-      <form id="ideaForm" class="idea-form" novalidate>
-        <div class="field">
-          <label for="inputDevice">
-            <span class="field-num">1</span>
-            <span>Device</span>
-          </label>
-          <input
-            id="inputDevice"
-            name="device"
-            type="text"
-            placeholder="e.g. Smart plant pot, Air monitor"
-            autocomplete="off"
-            value="Smart Plant Pot"
-          />
-        </div>
-
-        <div class="field">
-          <label for="inputIdea">
-            <span class="field-num">2</span>
-            <span>Idea</span>
-          </label>
-          <textarea
-            id="inputIdea"
-            name="idea"
-            rows="4"
-            placeholder="Tell us in plain words what it looks like and who uses it…"
-          >A self-watering indoor desk planter that stays friendly and cute, checks soil dryness on its own, and keeps my desk plant alive while I travel for a week.</textarea>
-        </div>
-
-        <div class="field">
-          <label for="inputFunctions">
-            <span class="field-num">3</span>
-            <span>Functions</span>
-          </label>
-          <textarea
-            id="inputFunctions"
-            name="functions"
-            rows="4"
-            placeholder="List what it should do, separated by commas or new lines…"
-          >Measure soil moisture, auto-water when dry with a quiet mini pump, show a simple happy/thirsty face on a small screen, send a phone alert when the water tank is low</textarea>
-          <div class="quick-funcs" aria-label="Common function suggestions">
-            <button type="button" class="chip-add" data-fn="phone alerts">+ Phone alert</button>
-            <button type="button" class="chip-add" data-fn="solar charging">+ Solar power</button>
-            <button type="button" class="chip-add" data-fn="voice or buzzer chime">+ Sound chime</button>
-            <button type="button" class="chip-add" data-fn="glowing status light">+ Glow light</button>
-          </div>
-        </div>
-
-        <button id="btnGenerate" class="btn-generate" type="submit">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L21 7V17L12 22L3 17V7L12 2Z"/><path d="M12 12L21 7M12 12L3 7M12 12V22"/></svg>
-          <span>Create 3D Prototype</span>
+      <div class="rail-switcher" role="tablist" aria-label="Right panel mode">
+        <button id="railTabInputs" class="rail-tab is-active" type="button" role="tab" aria-selected="true" data-rail="inputs">Inputs</button>
+        <button id="railTabChat" class="rail-tab" type="button" role="tab" aria-selected="false" data-rail="chat">
+          AI Chat <span id="chatBadge" class="rail-badge" hidden>1</span>
         </button>
-      </form>
+      </div>
 
-      <div class="examples-block">
-        <div class="section-micro">Try an example</div>
-        <div id="examplesGrid" class="examples-grid"></div>
+      <!-- RAIL TAB 1: 3 Simple Inputs -->
+      <div id="railInputsPanel" class="rail-panel">
+        <form id="ideaForm" class="idea-form" novalidate>
+          <div class="field">
+            <label for="inputDevice">
+              <span class="field-num">1</span>
+              <span>Device</span>
+            </label>
+            <input
+              id="inputDevice"
+              name="device"
+              type="text"
+              placeholder="e.g. Smart plant pot, Air monitor"
+              autocomplete="off"
+              value="Smart Plant Pot"
+            />
+          </div>
+
+          <div class="field">
+            <label for="inputIdea">
+              <span class="field-num">2</span>
+              <span>Idea</span>
+            </label>
+            <textarea
+              id="inputIdea"
+              name="idea"
+              rows="4"
+              placeholder="Tell us in plain words what it looks like and who uses it…"
+            >A self-watering indoor desk planter that stays friendly and cute, checks soil dryness on its own, and keeps my desk plant alive while I travel for a week.</textarea>
+          </div>
+
+          <div class="field">
+            <label for="inputFunctions">
+              <span class="field-num">3</span>
+              <span>Functions</span>
+            </label>
+            <textarea
+              id="inputFunctions"
+              name="functions"
+              rows="4"
+              placeholder="List what it should do, separated by commas or new lines…"
+            >Measure soil moisture, auto-water when dry with a quiet mini pump, show a simple happy/thirsty face on a small screen, send a phone alert when the water tank is low</textarea>
+            <div class="quick-funcs" aria-label="Common function suggestions">
+              <button type="button" class="chip-add" data-fn="phone alerts">+ Phone alert</button>
+              <button type="button" class="chip-add" data-fn="solar charging">+ Solar power</button>
+              <button type="button" class="chip-add" data-fn="voice or buzzer chime">+ Sound chime</button>
+              <button type="button" class="chip-add" data-fn="glowing status light">+ Glow light</button>
+            </div>
+          </div>
+
+          <button id="btnGenerate" class="btn-generate" type="submit">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L21 7V17L12 22L3 17V7L12 2Z"/><path d="M12 12L21 7M12 12L3 7M12 12V22"/></svg>
+            <span>Create 3D Prototype</span>
+          </button>
+        </form>
+
+        <div class="examples-block">
+          <div class="section-micro">Try an example</div>
+          <div id="examplesGrid" class="examples-grid"></div>
+        </div>
+      </div>
+
+      <!-- RAIL TAB 2: Continuous AI Modification & Web Search Chat -->
+      <div id="railChatPanel" class="rail-panel rail-chat-panel" hidden>
+        <div id="chatMessages" class="chat-messages" aria-live="polite"></div>
+
+        <div class="chat-quick" aria-label="Quick edit suggestions">
+          <button type="button" class="chat-chip" data-msg="Search the web for the best real component combinations for this device">Search combos</button>
+          <button type="button" class="chat-chip" data-msg="Make it smaller and more compact">Smaller</button>
+          <button type="button" class="chat-chip" data-msg="Use cheaper budget alternatives">Cheaper</button>
+          <button type="button" class="chat-chip" data-msg="Change color to matte black with red accents">Black + Red</button>
+          <button type="button" class="chat-chip" data-msg="Add night vision IR ring">Add IR glow</button>
+          <button type="button" class="chat-chip" data-msg="Remove screen, phone only">Phone only</button>
+        </div>
+
+        <form id="chatForm" class="chat-form" novalidate>
+          <div class="chat-toolbar">
+            <label class="web-toggle" title="Search the web for compatible parts and real pricing (live Google grounding when Gemini API is connected)">
+              <input id="chkWebSearch" type="checkbox" checked />
+              <span>Web Search</span>
+            </label>
+            <span id="chatEngineTag" class="chat-engine-tag">Smart Local</span>
+          </div>
+          <div class="chat-input-row">
+            <textarea id="chatInput" rows="2" placeholder="Ask AI to fix, resize, recolor, add/remove parts, or search combos…"></textarea>
+            <button id="btnChatSend" class="chat-send-btn" type="submit" aria-label="Send message">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            </button>
+          </div>
+        </form>
       </div>
 
       <div class="rail-footer">

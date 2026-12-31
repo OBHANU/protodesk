@@ -66,6 +66,7 @@ function detectArchetype(deviceText, fullText) {
 
   const matchIn = (s) => {
     if (/\b(drone|quadcopter|uav|aircraft|flying|copter|multirotor|fpv|spaceship|ufo|saucer|jet|hovercraft|quad)\b/.test(s)) return 'drone';
+    if (/\b(ant\s*man|ant-man|ant|insect|bug|eyeball|eye|micro\s*cam|nano\s*cam|spy\s*cam|pinhole|endoscope|biomimetic|peephole|button\s*cam|tiny\s*camera)\b/.test(s)) return 'micro_eye';
     if (/\b(plant|planter|pot|herb|garden|hydroponic|flower|succulent|fern)\b/.test(s)) return 'planter';
     if (/\b(lantern|lamp|candle|torch|camping light|night light|mood light|sunrise alarm)\b/.test(s)) return 'lantern';
     if (/\b(feeder|dispenser|kibble|pet|cat|dog|soap|snack|coffee dose|treat)\b/.test(s)) return 'dispenser';
@@ -528,6 +529,69 @@ export function buildLocalPrototype({ device, idea, functions }) {
         'Check the tray spins freely by hand before snapping the lid tight.',
         { type: 'shell_top', w: 2.55, d: 2.55, h: 0.24, r: 1.2, cutout: { w: 1.0, h: 0.72 } },
         [0, 0.72, 0], [0, 1.95, 0], true
+      )
+    );
+  } else if (archetype === 'micro_eye') {
+    const isAntMan = /\b(ant\s*man|ant-man|red|crimson|iron|hero)\b/.test(combined);
+    const wantsGlow = /\b(night|dark|ir|infrared|glow|eye|ant\s*man|red|led)\b/.test(combined);
+    const eyeAccent = isAntMan ? '#D94436' : '#38BDF8';
+    const eyeShell = '#2B3138';
+
+    archetypeLabel = 'Micro Eye Camera';
+    palette = { shell: eyeShell, accent: eyeAccent };
+    screenPrimary = 'LIVE CAM';
+    screenSub = 'Wi-Fi mobile feed';
+
+    parts.push(
+      makeShellPart(
+        'micro_eye_rear', 'Rear Micro Capsule + Heat Fins', 'Rear Shell', 'CNC Aluminum / Matte Resin Half-Sphere',
+        0, eyeShell,
+        'The curved back shell of the tiny eye capsule with micro ridge fins that release heat from the Wi-Fi chip during live phone streaming.',
+        `Protects the battery and thumbnail board of ${cleanDevice} while keeping the silhouette clean and round.`,
+        ['Built-in tiny magnetic/clip boss for mounting on collars, glasses, or props.', 'Matte dark finish minimizes reflections.', 'Scale shown zoomed in 12× so every internal piece is easy to inspect.'],
+        'Seat the micro battery inside first with Kapton tape insulation, then close the front shell cleanly.',
+        'Tiny sealed cameras warm up quickly — avoid airtight foam directly against the Wi-Fi metal shield.',
+        { type: 'micro_eye_rear', color: eyeShell, accent: eyeAccent },
+        [0, 0, -0.05], [0, 0, -1.65], true
+      ),
+      clonePart('micro_battery', {
+        id: 'battery', layer: 1, pos: [0, 0, -0.34], explode: [0, 0.35, -0.95],
+        why: `Squeezes cordless rechargeable power right inside the curved capsule so ${cleanDevice} streams straight to your phone.`
+      }),
+      clonePart('nano_pcb', {
+        id: 'brain', layer: 2, pos: [0, 0, -0.04], explode: [0, 0, -0.15],
+        why: `Smallest real off-the-shelf Wi-Fi + Camera brain (21×17.5 mm) that sends live video directly to your mobile browser.`
+      }),
+      clonePart('antenna', {
+        id: 'antenna', layer: 2, pos: [0.58, 0.16, -0.18], rot: [0, 0, -Math.PI / 2], explode: [1.35, 0.45, -0.35],
+        name: 'Flexible Internal Wi-Fi Patch Antenna',
+        shortName: 'Wi-Fi Antenna',
+        techName: 'Peel-and-Stick 2.4GHz FPC Micro Antenna',
+        priceINR: 65, priceUSD: 1.5,
+        simple: 'A paper-thin sticker antenna that hugs the inside wall so mobile video stays strong without any wire sticking out.',
+        why: `Keeps your phone stream connected reliably across the room inside ${cleanDevice}.`,
+        connectTip: 'Peel backing and stick flat along the non-metal inner lip of the shell.',
+        mistake: 'Fully enclosed solid metal blocks Wi-Fi — leave a small plastic/resin seam or window around the antenna!'
+      }),
+      clonePart('micro_lens', {
+        id: 'lens', layer: 3, pos: [0, 0, 0.38], explode: [0, 0, 0.85],
+        why: `Gives ${cleanDevice} sharp pinhole-style mobile optics on a bendable copper flex ribbon.`
+      }),
+      ...(wantsGlow ? [clonePart('micro_iris', {
+        id: 'iris', layer: 4, pos: [0, 0, 0.62], explode: [0, 0, 1.48],
+        geom: { type: 'micro_iris', ledColor: eyeAccent },
+        why: `Creates the signature glowing insect-eye halo and illuminates close-up dark spaces.`
+      })] : []),
+      makeShellPart(
+        'micro_eye_front', 'Front Compound-Eye Lens Bezel', 'Front Shell', 'Anodized / Resin Dome + Glass Optic Port',
+        5, eyeShell,
+        'The sculpted front hemisphere with an anodized iris ring that frames the pinhole camera like a miniature sci-fi insect eye.',
+        `Completes the sleek spherical Ant-Man eye look of ${cleanDevice} while guarding the convex glass lens.`,
+        ['Recessed lip protects the lens glass from scratches.', 'Accent glowing seam ring matches the biomimetic aesthetic.', 'Real-world build size: ~26 mm capsule (tethered 1.6 mm lens tip optional).'],
+        'Snap gently onto the rear half-sphere after aligning the blue glass lens with the front opening.',
+        'Always verify camera orientation on your phone screen before snapping both halves closed.',
+        { type: 'micro_eye_front', color: eyeShell, accent: eyeAccent },
+        [0, 0, 0.08], [0, 0, 2.22], true
       )
     );
   } else if (archetype === 'drone') {
