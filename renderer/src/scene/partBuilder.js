@@ -4,7 +4,9 @@ import {
   createScreenTexture,
   createSolarTexture,
   createGrilleTexture,
-  createSoilTexture
+  createSoilTexture,
+  createCarbonTexture,
+  createWatchWaveTexture
 } from './textures.js';
 
 /**
@@ -1042,7 +1044,11 @@ export function buildPartMesh(part, prototype) {
       const isStealth = Boolean(spec.stealth);
       const openSpeed = Boolean(spec.lowDrag);
       const frameHex = isStealth ? '#1F242B' : '#262B31';
-      const armMat = stdMat(frameHex, { roughness: isStealth ? 0.62 : 0.42, metalness: isStealth ? 0.35 : 0.45 });
+      const armMat = stdMat('#FFFFFF', {
+        map: createCarbonTexture(3),
+        roughness: isStealth ? 0.48 : 0.34,
+        metalness: isStealth ? 0.25 : 0.32
+      });
       const edgeHex = spec.accent || (isSpaceship ? '#38BDF8' : accentHex);
       const edgeMat = stdMat(edgeHex, {
         roughness: 0.28,
@@ -1562,6 +1568,181 @@ export function buildPartMesh(part, prototype) {
       const bLead = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.32, 8), stdMat('#202428'));
       bLead.position.set(0.08, 0.65, 0);
       group.add(rLead, bLead);
+      break;
+    }
+
+    case 'watch_case': {
+      // Sculpted aluminum round watch body with hollow center, strap lugs & push-to-talk side button
+      const caseHex = spec.color || '#6B747E';
+      const bodyMat = stdMat(caseHex, { roughness: 0.28, metalness: 0.72 });
+      const outer = new THREE.Shape();
+      outer.absarc(0, 0, 1.08, 0, Math.PI * 2, false);
+      const inner = new THREE.Path();
+      inner.absarc(0, 0, 0.88, 0, Math.PI * 2, true);
+      outer.holes.push(inner);
+      const ringGeo = new THREE.ExtrudeGeometry(outer, {
+        depth: 0.36, bevelEnabled: true, bevelSegments: 4, steps: 1, bevelSize: 0.04, bevelThickness: 0.04
+      });
+      ringGeo.center();
+      const ring = new THREE.Mesh(ringGeo, bodyMat);
+      ring.rotation.x = Math.PI / 2;
+      group.add(ring);
+
+      // 4 sculpted strap lugs
+      [[-0.48, -1.06], [0.48, -1.06], [-0.48, 1.06], [0.48, 1.06]].forEach(([x, z]) => {
+        const lug = new THREE.Mesh(extrudeRounded(0.22, 0.36, 0.06, 0.26, 0.02), bodyMat);
+        lug.rotation.x = Math.PI / 2;
+        lug.position.set(x, -0.02, z);
+        group.add(lug);
+      });
+
+      // Push-to-talk tactile side button / crown on right edge
+      const btnBase = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.18, 20), stdMat('#374151', { roughness: 0.35, metalness: 0.7 }));
+      btnBase.rotation.z = Math.PI / 2;
+      btnBase.position.set(1.16, 0, 0);
+      const btnCap = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.08, 20), stdMat(accentHex, { roughness: 0.28, metalness: 0.45 }));
+      btnCap.rotation.z = Math.PI / 2;
+      btnCap.position.set(1.25, 0, 0);
+      group.add(btnBase, btnCap);
+      break;
+    }
+
+    case 'watch_screen': {
+      // Round AMOLED Touch Display with glowing AI voice waveform & curved tempered glass dome
+      const bezel = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.94, 0.07, 48), stdMat('#11161D', { roughness: 0.22, metalness: 0.35 }));
+      group.add(bezel);
+
+      const face = new THREE.Mesh(
+        new THREE.CircleGeometry(0.84, 48),
+        new THREE.MeshBasicMaterial({ map: createWatchWaveTexture(prototype.title || 'AI WATCH', prototype.screenSub || 'Tap · Speak · Listen') })
+      );
+      face.rotation.x = -Math.PI / 2;
+      face.position.y = 0.038;
+      group.add(face);
+
+      // Curved tempered glass shield hovering slightly above
+      const glass = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.89, 0.9, 0.03, 48),
+        new THREE.MeshPhysicalMaterial({ color: '#DCE9F2', transparent: true, opacity: 0.22, roughness: 0.05, clearcoat: 1 })
+      );
+      glass.position.y = 0.068;
+      group.add(glass);
+
+      // Flexible amber FPC display ribbon peeking below
+      const fpc = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.02, 0.42), stdMat('#D1882E', { roughness: 0.42 }));
+      fpc.position.set(0, -0.09, 0.42);
+      fpc.rotation.x = 0.3;
+      group.add(fpc);
+      break;
+    }
+
+    case 'watch_backplate': {
+      const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.98, 0.92, 0.14, 40), stdMat('#4B5563', { roughness: 0.36, metalness: 0.62 }));
+      group.add(plate);
+      // Orange/accent silicone waterproof gasket ring
+      const seal = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.045, 14, 44), stdMat(accentHex, { roughness: 0.85 }));
+      seal.rotation.x = Math.PI / 2;
+      seal.position.y = 0.075;
+      group.add(seal);
+      // Magnetic charging pins window in center
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.05, 24), stdMat('#1F2428', { roughness: 0.25 }));
+      pad.position.y = -0.075;
+      group.add(pad);
+      [-0.1, 0.1].forEach((x) => {
+        const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.06, 14), stdMat('#D9B15F', { roughness: 0.2, metalness: 0.9 }));
+        pin.position.set(x, -0.08, 0);
+        group.add(pin);
+      });
+      break;
+    }
+
+    case 'watch_strap': {
+      const strapMat = stdMat(spec.color || '#374151', { roughness: 0.8 });
+      const buckleMat = stdMat('#C6CDD4', { roughness: 0.25, metalness: 0.88 });
+      // Upper strap with stainless buckle
+      const top = new THREE.Mesh(extrudeRounded(0.76, 1.48, 0.12, 0.11, 0.025), strapMat);
+      top.rotation.x = Math.PI / 2;
+      top.position.set(0, -0.04, -1.78);
+      group.add(top);
+      const buckle = new THREE.Mesh(extrudeRounded(0.88, 0.22, 0.05, 0.14, 0.02), buckleMat);
+      buckle.rotation.x = Math.PI / 2;
+      buckle.position.set(0, -0.04, -2.52);
+      group.add(buckle);
+      // Lower strap with realistic adjustment holes
+      const bot = new THREE.Mesh(extrudeRounded(0.76, 1.62, 0.12, 0.11, 0.025), strapMat);
+      bot.rotation.x = Math.PI / 2;
+      bot.position.set(0, -0.04, 1.85);
+      group.add(bot);
+      const holeMat = stdMat('#1A1E24', { roughness: 0.9 });
+      for (let i = 0; i < 6; i++) {
+        const h = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.13, 0.06), holeMat);
+        h.position.set(0, -0.04, 1.42 + i * 0.18);
+        group.add(h);
+      }
+      break;
+    }
+
+    case 'watch_pcb_round': {
+      const board = new THREE.Mesh(new THREE.CylinderGeometry(0.82, 0.82, 0.07, 36), stdMat('#FFFFFF', { map: createPcbTexture('#1C5E44', 'ESP32-S3'), roughness: 0.36, metalness: 0.18 }));
+      group.add(board);
+      const chip = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.12, 0.46), stdMat('#CBD2D8', { roughness: 0.24, metalness: 0.88 }));
+      chip.position.set(0, 0.08, 0);
+      group.add(chip);
+      const usb = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.1, 0.22), stdMat('#BFC7CE', { roughness: 0.25, metalness: 0.9 }));
+      usb.position.set(0, 0.06, 0.72);
+      group.add(usb);
+      break;
+    }
+
+    case 'lte_module': {
+      const pcb = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.06, 0.64), stdMat('#1F5842', { roughness: 0.42 }));
+      group.add(pcb);
+      const shield = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.12, 0.48), stdMat('#C6CDD4', { roughness: 0.24, metalness: 0.88 }));
+      shield.position.set(-0.08, 0.08, 0);
+      group.add(shield);
+      const sim = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.05, 0.24), stdMat('#D9B15F', { roughness: 0.3, metalness: 0.75 }));
+      sim.position.set(0.22, -0.05, 0);
+      group.add(sim);
+      const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.04, 0.45, 10), stdMat('#24292F', { roughness: 0.5 }));
+      ant.position.set(0.34, 0.25, -0.2);
+      group.add(ant);
+      break;
+    }
+
+    case 'mems_mic': {
+      const pcb = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.05, 0.38), stdMat('#225C43', { roughness: 0.46 }));
+      const can = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.08, 0.18), stdMat('#D9B15F', { roughness: 0.26, metalness: 0.85 }));
+      can.position.y = 0.06;
+      const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.09, 12), stdMat('#15181C'));
+      hole.position.y = 0.06;
+      group.add(pcb, can, hole);
+      break;
+    }
+
+    case 'gimbal_camera': {
+      // 3-Axis Gimbal Camera with damping balls, pan/roll arms & large cinema lens barrel
+      const plate = new THREE.Mesh(extrudeRounded(0.68, 0.52, 0.08, 0.06, 0.02), stdMat('#24292F', { roughness: 0.45, metalness: 0.4 }));
+      plate.position.y = 0.34;
+      group.add(plate);
+      // 4 rubber damping balls
+      const ballMat = stdMat('#1A1D21', { roughness: 0.92 });
+      [[-0.24, -0.16], [0.24, -0.16], [-0.24, 0.16], [0.24, 0.16]].forEach(([x, z]) => {
+        const b = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 10), ballMat);
+        b.position.set(x, 0.24, z);
+        group.add(b);
+      });
+      // L-shaped gimbal arm
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.42, 0.14), stdMat('#343B44', { roughness: 0.35, metalness: 0.65 }));
+      arm.position.set(-0.22, 0.06, 0);
+      const pod = new THREE.Mesh(extrudeRounded(0.46, 0.42, 0.1, 0.34, 0.03), stdMat('#262C34', { roughness: 0.32, metalness: 0.45 }));
+      pod.position.set(0.02, -0.06, 0.08);
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.24, 24), stdMat('#171A1F', { roughness: 0.22, metalness: 0.6 }));
+      barrel.rotation.x = Math.PI / 2;
+      barrel.position.set(0.02, -0.06, 0.32);
+      const lens = new THREE.Mesh(new THREE.SphereGeometry(0.12, 20, 14), new THREE.MeshPhysicalMaterial({ color: '#1E3C5C', roughness: 0.04, clearcoat: 1 }));
+      lens.scale.set(1, 1, 0.45);
+      lens.position.set(0.02, -0.06, 0.43);
+      group.add(arm, pod, barrel, lens);
       break;
     }
 

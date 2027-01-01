@@ -281,3 +281,106 @@ export function createSoilTexture() {
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
+
+export function createCarbonTexture(repeat = 4) {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+
+  ctx.fillStyle = '#1E2228';
+  ctx.fillRect(0, 0, 256, 256);
+
+  const step = 16;
+  for (let y = 0; y < 256; y += step) {
+    for (let x = 0; x < 256; x += step) {
+      const diag = ((x / step) + (y / step)) % 2 === 0;
+      const g = diag
+        ? ctx.createLinearGradient(x, y, x + step, y + step)
+        : ctx.createLinearGradient(x + step, y, x, y + step);
+      g.addColorStop(0, diag ? '#333942' : '#181C22');
+      g.addColorStop(0.5, diag ? '#47505C' : '#262C34');
+      g.addColorStop(1, diag ? '#22272F' : '#13161B');
+      ctx.fillStyle = g;
+      ctx.fillRect(x, y, step, step);
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeat, repeat);
+  tex.anisotropy = 4;
+  return tex;
+}
+
+export function createWatchWaveTexture(title = 'AI WATCH', sub = 'Tap · Speak · Listen') {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+
+  // Deep radial AMOLED night-blue face
+  const bg = ctx.createRadialGradient(256, 256, 20, 256, 256, 260);
+  bg.addColorStop(0, '#132A3C');
+  bg.addColorStop(0.65, '#0B1622');
+  bg.addColorStop(1, '#060A10');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Outer sleek tick ring
+  for (let i = 0; i < 60; i++) {
+    const a = (i / 60) * Math.PI * 2;
+    const r1 = i % 5 === 0 ? 222 : 230;
+    const r2 = 240;
+    ctx.strokeStyle = i % 5 === 0 ? 'rgba(110, 231, 224, 0.7)' : 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = i % 5 === 0 ? 3 : 1.5;
+    ctx.beginPath();
+    ctx.moveTo(256 + Math.cos(a) * r1, 256 + Math.sin(a) * r1);
+    ctx.lineTo(256 + Math.cos(a) * r2, 256 + Math.sin(a) * r2);
+    ctx.stroke();
+  }
+
+  // Title top arc
+  ctx.fillStyle = '#9FE3EE';
+  ctx.font = 'bold 20px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(title.toUpperCase().slice(0, 14), 256, 128);
+
+  // Glowing friendly AI voice waveform bars
+  const heights = [24, 48, 84, 58, 118, 92, 134, 78, 108, 64, 42, 26];
+  const barW = 14;
+  const gap = 10;
+  const totalW = heights.length * barW + (heights.length - 1) * gap;
+  const startX = 256 - totalW / 2;
+  heights.forEach((h, i) => {
+    const x = startX + i * (barW + gap);
+    const y = 256 - h / 2;
+    const grad = ctx.createLinearGradient(0, y, 0, y + h);
+    grad.addColorStop(0, '#5EEAD4');
+    grad.addColorStop(0.55, '#38BDF8');
+    grad.addColorStop(1, '#F97316');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.roundRect(x, y, barW, h, 7);
+    ctx.fill();
+  });
+
+  // Status caption & glowing dots
+  ctx.fillStyle = '#E2E8F0';
+  ctx.font = '600 22px sans-serif';
+  ctx.fillText(sub.slice(0, 22), 256, 384);
+
+  ['#38BDF8', '#5EEAD4', '#FB923C'].forEach((col, i) => {
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.arc(236 + i * 20, 418, 6, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+

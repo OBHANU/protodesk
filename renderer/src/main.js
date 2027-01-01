@@ -687,8 +687,10 @@ function wireControls() {
 
   $('#btnExportGuide').addEventListener('click', async () => {
     if (!state.prototype) return;
-    const saved = await exportBuildGuideHtml(state.prototype, state.config.currency);
-    if (saved) showToast(`Saved build guide: ${saved.split(/[\\/]/).pop()}`);
+    showToast('Rendering 6-page Visual Dissection PDF Guide…');
+    await new Promise((r) => setTimeout(r, 40));
+    const saved = await exportBuildGuideHtml(state.prototype, state.config.currency, viewport);
+    if (saved) showToast('Opened PDF Guide — click "Save as PDF / Print"!');
   });
 
   // Settings Modal

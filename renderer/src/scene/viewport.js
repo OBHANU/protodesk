@@ -554,6 +554,137 @@ export class ProtoViewport {
     animate();
   }
 
+  captureGuideSnapshots(steps = []) {
+    // Save live viewport state so the user's screen never jumps
+    const savedCamPos = this.camera.position.clone();
+    const savedTarget = this.controls.target.clone();
+    const savedRotY = this.rootGroup.rotation.y;
+    const savedExplode = this.explodeCurrent;
+    const savedVis = this.partEntries.map((e) => e.group.visible);
+    const savedPos = this.partEntries.map((e) => e.group.position.clone());
+    const savedGuideVis = this.guideGroup.visible;
+
+    const toDataUrl = (maxW, maxH) => {
+      this.renderer.render(this.scene, this.camera);
+      const src = this.renderer.domElement;
+      const tmp = document.createElement('canvas');
+      const aspect = src.width / Math.max(1, src.height);
+      let w = maxW;
+      let h = Math.round(maxW / aspect);
+      if (h > maxH) {
+        h = maxH;
+        w = Math.round(maxH * aspect);
+      }
+      tmp.width = w;
+      tmp.height = h;
+      const ctx = tmp.getContext('2d');
+      ctx.fillStyle = '#F4F7FA';
+      ctx.fillRect(0, 0, w, h);
+      // Subtle engineering blueprint graph lines
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx < w; gx += 22) {
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+      }
+      for (let gy = 0; gy < h; gy += 22) {
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+      }
+      ctx.drawImage(src, 0, 0, w, h);
+      return tmp.toDataURL('image/png');
+    };
+
+    const setAllFullOpacity = () => {
+      this.partEntries.forEach((entry) => {
+        entry.origMats.forEach((o) => {
+          o.mat.transparent = o.transparent;
+          o.mat.opacity = o.opacity;
+          o.mat.depthWrite = !o.transparent || o.opacity > 0.7;
+          if (o.mat.emissive) {
+            o.mat.emissive.copy(o.emissive);
+            o.mat.emissiveIntensity = o.emissiveIntensity;
+          }
+          o.mat.needsUpdate = true;
+        });
+      });
+    };
+
+    this.rootGroup.rotation.y = 0;
+    this.guideGroup.visible = false;
+    setAllFullOpacity();
+
+    // 1. Exploded Layer Overview (with crisp numbered 2D callout dots overlay!)
+    const exAmt = 0.72;
+    this.partEntries.forEach((e) => {
+      e.group.visible = true;
+      e.group.position.copy(e.assembled).addScaledVector(e.explodeVec, exAmt);
+    });
+    this.camera.position.set(8.2, 5.9, 9.6);
+    this.controls.target.set(0, 0.25, 0);
+    this.controls.update();
+    const explodedUrl = toDataUrl(1080, 620);
+
+    // 2. Assembled Hero View
+    this.partEntries.forEach((e) => {
+      e.group.visible = true;
+      e.group.position.copy(e.assembled);
+    });
+    this.camera.position.set(5.4, 3.8, 6.2);
+    this.controls.target.set(0, 0.12, 0);
+    this.controls.update();
+    const assembledUrl = toDataUrl(760, 480);
+
+    // 3. Progressive Assembly Step Images (Step 1..N)
+    const stepImages = steps.map((st) => {
+      const maxL = st.layer ?? 5;
+      this.partEntries.forEach((e) => {
+        e.group.visible = (e.part.layer ?? 0) <= maxL;
+        e.group.position.copy(e.assembled).addScaledVector(e.explodeVec, (e.part.layer ?? 0) === maxL ? 0.2 : 0);
+      });
+      this.camera.position.set(5.8, 4.2, 6.6);
+      this.controls.target.set(0, 0.15, 0);
+      this.controls.update();
+      return toDataUrl(360, 260);
+    });
+
+    // 4. Solo Isolated Close-Up 3D Thumbnail for EVERY part
+    const partThumbs = {};
+    const box = new THREE.Box3();
+    const center = new THREE.Vector3();
+    const size = new THREE.Vector3();
+
+    this.partEntries.forEach((target) => {
+      this.partEntries.forEach((e) => {
+        e.group.visible = e === target;
+        e.group.position.set(0, 0, 0);
+      });
+      target.group.updateMatrixWorld(true);
+      box.setFromObject(target.group);
+      box.getCenter(center);
+      box.getSize(size);
+      const maxDim = Math.max(0.6, size.x, size.y, size.z);
+      const dist = maxDim * 2.15;
+      this.camera.position.set(center.x + dist * 0.72, center.y + dist * 0.52, center.z + dist * 0.85);
+      this.controls.target.copy(center);
+      this.controls.update();
+      partThumbs[target.part.id] = toDataUrl(280, 210);
+    });
+
+    // Restore live viewport state completely
+    this.rootGroup.rotation.y = savedRotY;
+    this.guideGroup.visible = savedGuideVis;
+    this.explodeCurrent = savedExplode;
+    this.partEntries.forEach((e, i) => {
+      e.group.visible = savedVis[i];
+      e.group.position.copy(savedPos[i]);
+    });
+    this.camera.position.copy(savedCamPos);
+    this.controls.target.copy(savedTarget);
+    this.controls.update();
+    this._applyVisualStates();
+
+    return { explodedUrl, assembledUrl, stepImages, partThumbs };
+  }
+
   dispose() {
     cancelAnimationFrame(this._raf);
     this.resizeObserver?.disconnect();

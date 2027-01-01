@@ -33,18 +33,18 @@ export const QUICK_EXAMPLES = [
     functions: 'Solar panel charging, warm adjustable glowing LED light ring, turn knob dimmer, weatherproof seal, carry handle, removable long-life battery'
   },
   {
-    label: 'Smart Pill Box',
-    sub: 'Daily reminder tray',
-    device: 'Smart Pill Reminder Box',
-    idea: 'A simple bedside medicine organizer for my grandparents that gently buzzes, lights up, and opens the right daily slot so they never miss a dose.',
-    functions: 'Rotate 7-day tray slot automatically, gentle buzzer chime and vibration alert, big clear screen text, press button to confirm taken, send alert to family phone'
+    label: 'AI Touch Watch',
+    sub: 'Voice AI smartwatch',
+    device: 'AI Touch Watch',
+    idea: 'A standalone wrist-worn AI companion that talks directly to cloud intelligence over Wi-Fi or 4G LTE with no phone required.',
+    functions: 'Round touch screen with voice waveform, MEMS microphone, mini speaker & amp, push-to-talk side button, 4G LTE / Wi-Fi, vibration buzz alert, status LED ring'
   },
   {
-    label: 'Mini Patrol Rover',
-    sub: 'Camera robot car',
-    device: 'Mini Home Patrol Rover',
-    idea: 'A small rolling robot I can drive from my phone to peek under furniture or check my living room while away.',
-    functions: 'Drive with 4 motorized wheels, avoid walls using distance sensor, live Wi-Fi camera stream, glowing front light, rechargeable battery pack'
+    label: 'Spaceship Drone',
+    sub: 'High-speed quadcopter',
+    device: 'Spaceship Flying Drone',
+    idea: 'A sleek futuristic flying drone shaped like a spaceship that moves much faster than a regular camera drone with crisp live HD video.',
+    functions: 'Looks like spaceship, high-speed brushless motors, carbon-fiber frame, 3-axis gimbal or FPV camera, 4S LiPo battery, GPS return-to-home'
   }
 ];
 
@@ -750,6 +750,114 @@ export function buildLocalPrototype({ device, idea, functions }) {
         [0, 0.65, 0], [0, 1.75, 0], true
       )
     );
+  } else if (archetype === 'wearable') {
+    const wants4G = /\b(4g|lte|sim|cellular|standalone|no phone|independent)\b/.test(combined);
+    archetypeLabel = 'AI Touch Watch';
+    palette = { shell: '#606973', accent: '#38BDF8' };
+    screenPrimary = 'AI READY';
+    screenSub = 'Tap · Speak · Listen';
+
+    parts.push(
+      makeShellPart(
+        'watch_backplate', 'Sealed Backplate & Gasket', 'Backplate', 'CNC Metal Back + Silicone O-Ring Seal',
+        0, '#4B5563',
+        'The shield underneath that sits comfortably against your wrist and seals out sweat, dust, and splashes.',
+        `Keeps moisture away from ${cleanDevice}'s battery and circuit boards.`,
+        ['Magnetic pogo charging window in center.', 'Rubber gasket ring compresses tight when screwed down.'],
+        'Seat the orange silicone O-ring into the rim groove before tightening the 4 mini corner screws.',
+        'Check the rubber seal never pinches sideways when snapping the back shut.',
+        { type: 'watch_backplate' },
+        [0, -0.45, 0], [0, -1.65, 0], true
+      ),
+      {
+        id: 'watch_strap', name: 'Soft Silicone Watch Straps', shortName: 'Silicone Strap', nickname: 'The Wrist Hugger',
+        techName: '20mm Quick-Release Soft Silicone Band', category: 'Structure', color: '#374151',
+        qty: 1, priceINR: 180, priceUSD: 4.0, difficulty: 'Beginner', tool: 'None',
+        searchQuery: '20mm soft silicone smartwatch strap stainless buckle',
+        alternative: 'Swap for a breathable woven nylon sport loop.',
+        simple: 'Keeps the watch comfortable, sweat-friendly, and secure on your wrist all day.',
+        why: `Lets you wear ${cleanDevice} smoothly without bulk or irritation.`,
+        specs: ['Hypoallergenic washable silicone.', 'Quick-release spring pins swap in 5 seconds.'],
+        connectTip: 'Click the small metal pin levers into the top and bottom case lugs.',
+        mistake: 'Rinse off sweat after workouts to keep skin fresh.',
+        isShell: false, layer: 0, pos: [0, -0.06, 0], explode: [0, -0.45, 0.05],
+        geom: { type: 'watch_strap', color: '#374151' }
+      },
+      clonePart('battery_lipo', {
+        id: 'battery', layer: 1, nickname: 'The Energy Tank',
+        name: '3.7V LiPo Battery Pack', shortName: 'LiPo Battery',
+        priceINR: 340, priceUSD: 5.5,
+        geom: { type: 'battery_lipo', w: 1.05, d: 0.92, h: 0.16 },
+        pos: [0, -0.24, 0], explode: [0, -0.95, 0.65],
+        why: `Powers the glowing touch screen, voice audio, and AI brain of ${cleanDevice} for hours.`
+      }),
+      clonePart('usb_charger', {
+        id: 'charger', layer: 1, nickname: 'The Heart',
+        name: 'USB-C Power Board', shortName: 'Power Board',
+        pos: [-0.42, -0.14, 0.34], explode: [-1.45, -0.55, 0.55],
+        why: 'Charges the battery safely and delivers steady voltage to every chip.'
+      }),
+      clonePart('watch_pcb_round', {
+        id: 'brain', layer: 2, nickname: 'The Central Brain',
+        pos: [0, -0.02, 0], explode: [0, 0.08, 0],
+        why: `Controls the round touch screen, listens to your voice, and connects ${cleanDevice} directly to cloud AI.`
+      }),
+      ...(wants4G ? [clonePart('lte_module', {
+        id: 'lte_mod', layer: 2, nickname: 'The Messenger',
+        pos: [0.58, 0.04, -0.22], explode: [1.45, 0.25, -0.45],
+        why: 'Connects straight to 4G mobile towers with a Nano-SIM — talk to AI anywhere with zero phone needed!'
+      })] : []),
+      clonePart('mems_mic', {
+        id: 'mic', layer: 3, nickname: 'The Ears',
+        pos: [-0.52, 0.12, 0.42], explode: [-1.42, 0.48, 0.68],
+        why: 'Captures your spoken questions crisply and turns voice into digital sound.'
+      }),
+      clonePart('speaker', {
+        id: 'speaker', layer: 3, nickname: 'The Mouth',
+        name: 'Mini Speaker & Amplifier', shortName: 'Speaker + Amp',
+        geom: { type: 'speaker' },
+        pos: [0.46, 0.14, 0.32], explode: [1.35, 0.52, 0.62],
+        why: `Makes ${cleanDevice}'s spoken AI answers loud, crisp, and easy to hear.`
+      }),
+      clonePart('vibration', {
+        id: 'vibration', layer: 3, nickname: 'Buzz Alert',
+        pos: [0.48, 0.06, -0.46], explode: [1.48, 0.22, -0.82],
+        why: 'Taps your wrist gently when AI is listening or done thinking.'
+      }),
+      clonePart('led_ring', {
+        id: 'led_ring', layer: 3, nickname: 'The Mood Light',
+        name: 'Status LED Ring', shortName: 'LED Ring',
+        geom: { type: 'led_ring', r: 0.78, ledColor: '#38BDF8' },
+        pos: [0, 0.18, 0], explode: [0, 0.65, 0],
+        why: 'Glows different colors to show at a glance whether AI is listening, thinking, or speaking.'
+      }),
+      makeShellPart(
+        'watch_case', 'Watch Case Frame & Side Button', 'Watch Case', 'Machined Aluminum Body + Push-to-Talk Button',
+        4, '#606973',
+        'The tough sculpted frame holding every board snugly together — with a crisp side button to wake the AI.',
+        `Protects ${cleanDevice} from everyday bumps and gives you tactile push-to-talk control.`,
+        ['Press side button to start talking instantly.', 'Side lugs fit standard 20mm straps.'],
+        'Lower the internal electronics stack carefully through the open center ring.',
+        'Keep the tiny microphone side pinhole completely unblocked.',
+        { type: 'watch_case', color: '#606973' },
+        [0, 0.12, 0], [0, 1.05, 0], true
+      ),
+      {
+        id: 'watch_screen', name: 'AMOLED Touch Screen & Glass', shortName: 'Touch Screen', nickname: 'The Face',
+        techName: '1.28"/1.69" Round AMOLED Capacitive Touch + Glass', category: 'Screen', color: '#2B6CB0',
+        qty: 1, priceINR: 920, priceUSD: 14.0, difficulty: 'Beginner+', tool: 'None',
+        searchQuery: '1.28 inch round capacitive touch display module',
+        alternative: 'Cheaper non-AMOLED IPS LCD works cleanly too and saves ~₹400.',
+        simple: 'Displays glowing AI voice waveforms, replies, and tracks every finger tap through scratch-resistant tempered glass.',
+        why: `Gives ${cleanDevice} an expressive, responsive face that feels like a flagship smartwatch.`,
+        specs: ['Vibrant high-contrast circular display.', 'Scratch-resistant curved glass top.'],
+        connectTip: 'Snap the amber display ribbon gently into the brain board connector before seating into the top bezel.',
+        mistake: 'Never yank the thin amber ribbon — lift the latch gently with a fingernail.',
+        isShell: false, layer: 5, pos: [0, 0.34, 0], explode: [0, 1.85, 0],
+        geom: { type: 'watch_screen' }
+      }
+    );
+    parts.forEach((p) => { if (!p.nickname && p.isShell) p.nickname = p.id === 'watch_case' ? 'The Armor' : 'The Shield'; });
   } else {
     // General adaptable chassis: handheld, hub, wearable, wall
     const isHub = archetype === 'hub';

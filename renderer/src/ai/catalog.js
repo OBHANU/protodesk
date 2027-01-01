@@ -17,8 +17,9 @@ export function getSuppliersForPart(part, currency = 'INR') {
     }
     return [
       { name: 'Robu.in', meta: 'Maker electronics · Fast India shipping', url: `https://robu.in/?s=${q}` },
-      { name: 'ElectronicsComp', meta: 'Budget hobby modules · COD available', url: `https://www.electronicscomp.com/index.php?route=product/search&search=${q}` },
-      { name: 'Amazon India', meta: 'Easy returns · Prime delivery', url: `https://www.amazon.in/s?k=${q}` }
+      { name: 'Robocraze', meta: 'Trusted DIY kits & modules', url: `https://robocraze.com/search?q=${q}` },
+      { name: 'Amazon.in', meta: 'Easy returns · Prime delivery', url: `https://www.amazon.in/s?k=${q}` },
+      { name: 'Flipkart', meta: 'India marketplace comparison', url: `https://www.flipkart.com/search?q=${q}` }
     ];
   }
 
@@ -1004,5 +1005,103 @@ export const PART_TEMPLATES = {
     mistake: 'Tiny batteries warm up during nonstop Wi-Fi streaming — use snapshot/motion mode for long runs.',
     safety: 'Never crush, pierce, or short-circuit micro lithium cells — keep away from metal casing edges.',
     geom: { type: 'micro_battery' }
+  },
+  watch_pcb_round: {
+    key: 'watch_pcb_round',
+    name: 'ESP32-S3 AI Brain Board',
+    shortName: 'AI Brain PCB',
+    nickname: 'The Central Brain',
+    techName: 'Waveshare ESP32-S3 Round 1.28"/1.69" Touch Board',
+    category: 'Brain',
+    color: '#1E7A56',
+    qty: 1,
+    priceINR: 1950,
+    priceUSD: 24.0,
+    difficulty: 'Beginner+',
+    tool: 'USB-C cable',
+    searchQuery: 'Waveshare ESP32-S3 1.28 inch round touch display board',
+    alternative: 'All-in-one: LilyGO T-Watch S3 already includes a case, battery, speaker, and strap.',
+    simple: 'Controls the glowing touch screen, handles your finger taps, processes voice, and talks directly to cloud AI — no phone required.',
+    specs: [
+      'Dual-core AI-capable chip with built-in Wi-Fi and Bluetooth.',
+      'Designed specifically for circular smartwatch faces.',
+      'Charges directly over USB-C.'
+    ],
+    connectTip: 'Seats directly inside the machined watch bezel above the battery and below the screen ribbon.',
+    mistake: 'Slip a thin non-conductive sticker underneath so the metal shield never touches battery tabs.',
+    geom: { type: 'watch_pcb_round' }
+  },
+  lte_module: {
+    key: 'lte_module',
+    name: 'Mini 4G / LTE Module & Antenna',
+    shortName: '4G LTE Module',
+    nickname: 'The Messenger',
+    techName: 'SIM7670G / A7670 4G Breakout + Nano-SIM',
+    category: 'Controls',
+    color: '#2E7D6F',
+    qty: 1,
+    priceINR: 2250,
+    priceUSD: 29.0,
+    difficulty: 'Careful',
+    tool: 'Soldering iron',
+    searchQuery: 'SIM7670G A7670 4G LTE breakout module nano SIM',
+    alternative: 'Simpler & cheaper: Skip 4G and use built-in Wi-Fi / phone hotspot to cut cost nearly in half!',
+    simple: 'Connects directly to mobile cell towers using a Nano-SIM card so your watch talks to AI anywhere outdoors with zero phone nearby.',
+    specs: [
+      'Works on standard 4G LTE data SIM cards.',
+      'Includes compact flexible peel-on antenna.',
+      'Connects via 2 simple serial wires (TX/RX).'
+    ],
+    connectTip: 'Slide beside the round brain board and keep its antenna clear of metal case walls.',
+    mistake: '4G bursts pull strong current — use at least a healthy 400–600mAh LiPo battery.',
+    geom: { type: 'lte_module' }
+  },
+  mems_mic: {
+    key: 'mems_mic',
+    name: 'Digital MEMS Microphone',
+    shortName: 'MEMS Mic',
+    nickname: 'The Ears',
+    techName: 'INMP441 Omnidirectional I2S Microphone',
+    category: 'Sensor',
+    color: '#D9822B',
+    qty: 1,
+    priceINR: 220,
+    priceUSD: 3.5,
+    difficulty: 'Beginner',
+    tool: 'None',
+    searchQuery: 'INMP441 I2S MEMS digital microphone module',
+    alternative: 'Tiny all-in-one: Some ESP32-S3 dev boards include an onboard mic.',
+    simple: 'Listens crisply to your spoken questions and converts your voice into clean digital audio for the AI brain.',
+    specs: [
+      'Tiny studio-grade chip filters background hiss.',
+      'Connects directly using 3 digital audio wires (I2S).'
+    ],
+    connectTip: 'Align the tiny pinhole facing outward toward the small side opening in the watch bezel.',
+    mistake: 'Never cover the tiny gold sound hole with glue or thick foam.',
+    geom: { type: 'mems_mic' }
+  },
+  gimbal_camera: {
+    key: 'gimbal_camera',
+    name: '3-Axis Gimbal Camera',
+    shortName: 'Gimbal Cam',
+    nickname: 'The Eyes',
+    techName: 'RunCam / Caddx 1200TVL HD Camera + 3-Axis Gimbal',
+    category: 'Sensor',
+    color: '#2B6CB0',
+    qty: 1,
+    priceINR: 3600,
+    priceUSD: 48.0,
+    difficulty: 'Beginner+',
+    tool: 'Screwdriver',
+    searchQuery: 'RunCam Caddx FPV drone camera gimbal',
+    alternative: 'Lower cost / faster racing build: Fixed tilted FPV camera (lighter by ~90g).',
+    simple: 'Records crisp HD video while tiny stabilizing motors and rubber balls keep the horizon dead-level even in sharp turns.',
+    specs: [
+      'Rubber damping balls absorb motor buzz.',
+      'Broadcasts live video straight to your screen or goggles.'
+    ],
+    connectTip: 'Hang beneath the nose mounting plate with all 4 rubber damping balls fully seated.',
+    mistake: 'Always peel the clear lens protector off before your first flight.',
+    geom: { type: 'gimbal_camera' }
   }
 };
